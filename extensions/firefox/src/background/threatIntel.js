@@ -1,4 +1,3 @@
-import { getCurrentUser } from '../authManager.js';
 import * as ed from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha512';
 import { syncRules, RANGE } from './dnrOwner.js';
@@ -40,10 +39,10 @@ async function getBrokenSites() {
 // ==========================================
 // 独立下载并验证二进制过滤器 (保留原有逻辑)
 // ==========================================
-async function updateThreatFilterBinary(userToken) {
+async function updateThreatFilterBinary() {
     try {
         const baseUrl = 'https://api.dewsecure.com/api/intel';
-        const headers = userToken ? { 'Authorization': `Bearer ${userToken}` } : {};
+        const headers = {};
 
         const metaRes = await fetch(`${baseUrl}/threat-filter.meta.json`, { cache: 'no-store', headers });
         if (!metaRes.ok) { console.warn(`⚠️ meta 拉取失败 (HTTP ${metaRes.status})`); return; }
@@ -86,7 +85,6 @@ async function updateThreatFilterBinary(userToken) {
 const MAX_INTEL_RULES = (chrome.declarativeNetRequest && chrome.declarativeNetRequest.MAX_NUMBER_OF_UNSAFE_DYNAMIC_RULES) || 4900;
 
 async function applyRulesToDNR() {
-    const user = await getCurrentUser();
     
     const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
     const isEnabled = settings?.intelEnabled !== false;
@@ -108,7 +106,6 @@ async function applyRulesToDNR() {
 
 export async function updateThreatIntel() {
     try {
-        const user = await getCurrentUser();
         
         const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
         const isEnabled = settings?.intelEnabled !== false;
@@ -119,10 +116,10 @@ export async function updateThreatIntel() {
         }
 
         console.log('📡 [ThreatIntel] 正在拉取云端最新情报...');
-        await updateThreatFilterBinary(user?.token);
+        await updateThreatFilterBinary();
 
         const baseUrl = 'https://api.dewsecure.com/api/intel';
-        const headers = user?.token ? { 'Authorization': `Bearer ${user.token}` } : {};
+        const headers = {};
 
         const sigRes = await fetch(`${baseUrl}/threat-rules.sig`, { cache: 'no-store', headers });
         if (!sigRes.ok) throw new Error(`sig HTTP ${sigRes.status}`);

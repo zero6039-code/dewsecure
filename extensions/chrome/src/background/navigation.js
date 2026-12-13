@@ -4,7 +4,6 @@
 import { runAICheck } from './ai.js';
 import { checkThreatFilter } from './threatIntel.js';
 import { HARD_SAFE_DOMAINS } from './aiConfig.js';
-import { getCurrentUser } from '../authManager.js';
 import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
@@ -23,17 +22,12 @@ async function initCache() {
     // 初始化拉取一次
     const { dewsecure_settings } = await chrome.storage.local.get('dewsecure_settings');
     cachedSettings = dewsecure_settings || {};
-    cachedUser = await getCurrentUser();
 
     // 监听 storage 变化，保持缓存最新
     chrome.storage.onChanged.addListener((changes, namespace) => {
         if (namespace === 'local') {
             if (changes['dewsecure_settings']) {
                 cachedSettings = changes['dewsecure_settings'].newValue || {};
-            }
-            if (changes['dewsecure_user']) {
-                // 用户状态变化是异步的，这里通过 getCurrentUser 刷新
-                getCurrentUser().then(u => { cachedUser = u; }).catch(() => {});
             }
         }
     });
@@ -198,7 +192,7 @@ export function initNavigation() {
 
                 if (isPhish) {
                     blockedTabs.set(details.tabId, details.url);
-                    chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL(`warning.html?url=${encodeURIComponent(details.url)}&isPro=false&reasons=${encodeURIComponent(reasons.join(', '))}`) });
+                    chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL(`warning.html?url=${encodeURIComponent(details.url)}&reasons=${encodeURIComponent(reasons.join(', '))}`) });
                 }
             } catch (e) { }
         });

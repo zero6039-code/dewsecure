@@ -12,12 +12,6 @@ export async function handleAddWhitelist(message) {
     if (!curSettings.whitelist.includes(message.domain)) {
         curSettings.whitelist.push(message.domain);
         await chrome.storage.local.set({ [SETTINGS_KEY]: curSettings });
-        const { dewsecure_user: addUser } = await chrome.storage.local.get('dewsecure_user');
-        if (addUser && addUser.token) {
-            try {
-                await fetch(`${SB_URL}/rest/v1/user_whitelists`, { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${addUser.token}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }, body: JSON.stringify({ domain: message.domain }) });
-            } catch(e) {}
-        }
     }
     return { ok: true, whitelist: curSettings.whitelist };
 }
@@ -25,12 +19,6 @@ export async function handleRemoveWhitelist(message) {
     let remSettings = await getSettings();
     remSettings.whitelist = remSettings.whitelist.filter(d => d !== message.domain);
     await chrome.storage.local.set({ [SETTINGS_KEY]: remSettings });
-    const { dewsecure_user: remUser } = await chrome.storage.local.get('dewsecure_user');
-    if (remUser && remUser.token) {
-        try {
-            await fetch(`${SB_URL}/rest/v1/user_whitelists?domain=eq.${message.domain}`, { method: 'DELETE', headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${remUser.token}` } });
-        } catch(e) {}
-    }
     return { ok: true, whitelist: remSettings.whitelist };
 }
 export async function handleAddTempWhitelist(message) {

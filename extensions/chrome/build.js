@@ -26,6 +26,10 @@ const buildOptions = {
 };
 
 async function build() {
+    // 根治增量残留：每次构建前全量清空 dist，防止旧文件被打包
+    if (fs.existsSync('dist')) {
+        fs.rmSync('dist', { recursive: true, force: true });
+    }
     const ctx = await esbuild.context(buildOptions);
     if (watch) {
         await ctx.watch();

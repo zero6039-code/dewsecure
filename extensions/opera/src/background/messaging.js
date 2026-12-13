@@ -5,10 +5,8 @@
 import { runAICheck } from './ai.js';
 import { handleMessage } from './messageHandler.js';
 import { forceDownloadUrls } from './state.js';
-import { saveExternalAuth, logoutUser, getCurrentUser } from '../authManager.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
-import { reportDeviceSilently } from '../deviceManager.js';
 
 const MESSAGE_POLICY = {
     'THIRD_PARTY_HOSTS': ['contentScript', 'extensionPage'],
@@ -17,7 +15,6 @@ const MESSAGE_POLICY = {
     'GET_SETTINGS': ['contentScript', 'extensionPage'],
     'MODEL_UPDATED': ['extensionPage'],
     'FORCE_DOWNLOAD': ['extensionPage'],
-    'AUTH_STATE_CHANGED': ['extensionPage'],
     'FETCH_IMAGE_FOR_QR': ['contentScript', 'extensionPage'],
     // 🛡️ 显式声明核心管理消息，防止策略误判
     'REMOVE_TEMP_WHITELIST': ['extensionPage'],
@@ -50,17 +47,6 @@ const ALLOWED_EXTERNAL_ORIGINS = new Set([
     'https://www.dewsecure.com'
 ]);
 
-function isTrustedExternalSender(sender) {
-    if (!sender) return false;
-    if (typeof sender.origin === 'string' && sender.origin) {
-        return ALLOWED_EXTERNAL_ORIGINS.has(sender.origin);
-    }
-    if (typeof sender.url === 'string' && sender.url) {
-        try { return ALLOWED_EXTERNAL_ORIGINS.has(new URL(sender.url).origin); }
-        catch { return false; }
-    }
-    return false;
-}
 
 export function initMessaging() {
     // 🚀 性能优化：合并消息分发，消除多个监听器竞争和无效的 return true
@@ -163,16 +149,6 @@ export function initMessaging() {
                 }
                 return false;
 
-            case 'AUTH_STATE_CHANGED':
-                setTimeout(updateThreatIntel, 1000);
-                checkAndUpdateModel().catch(console.warn);
-                (async () => {
-                    const user = await getCurrentUser();
-                    if (user && user.token) reportDeviceSilently(user.token);
-                })().catch(e => console.warn(e));
-                sendResponse({ ok: true });
-                return false;
-
             // --- 3. 其余核心业务全部交由 handleMessage 处理 ---
             default:
                 handleMessage(message, sender).then(sendResponse).catch((e) => {
@@ -180,41 +156,6 @@ export function initMessaging() {
                     sendResponse({ ok: false, error: e?.message || String(e) });
                 });
                 return true; // handleMessage 是异步 Promise
-        }
-    });
-
-    // 外部通信
-    chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
-        console.log('🚨 [外部请求] 收到:', message.type, '来源:', sender?.origin || sender?.url);
-        if (!isTrustedExternalSender(sender)) {
-            console.warn('❌ [拦截] 来源不合法，已阻断！');
-            return false;
-        }
-        if (message.type === 'SYNC_AUTH') {
-            // 🛡️ L-3 修复：确保 payload 存在且包含合法的 token
-            if (!message.payload || typeof message.payload.token !== 'string') {
-                console.warn('❌ [拦截] 非法 SYNC_AUTH 载荷');
-                return false;
-            }
-            saveExternalAuth(message.payload).then(res => sendResponse({ ok: res.ok }));
-            return true;
-        }
-        if (message.type === 'LOGOUT') {
-            logoutUser().then(() => sendResponse({ ok: true }));
-            return true;
-        }
-        // 🌟 接收网页端的设备解绑通知，立刻广播给侧边栏去刷新并重新抢占坑位
-        if (message.type === 'REFRESH_DEVICES') {
-            chrome.runtime.sendMessage({ type: 'AUTH_STATE_CHANGED' }).catch(() => {});
-            // 强制再次上报当前设备（此时如果网页端腾出了空位，这里就能插进去了）
-            (async () => {
-                const user = await getCurrentUser();
-                if (user && user.token) {
-                    reportDeviceSilently(user.token, true);
-                }
-            })().catch(() => {});
-            sendResponse({ ok: true });
-            return true;
         }
     });
 }

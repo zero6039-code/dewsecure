@@ -1,4 +1,3 @@
-import { getCurrentUser } from '../../src/authManager.js';
 import { updateSiteSwitch, disableSiteSwitch } from '../views.js';
 
 // 🛡️ S-13 修复：HTML 实体转义，防止恶意 URL 注入 XSS
@@ -59,70 +58,71 @@ export async function updateSiteInfo() {
 }
 
 export async function renderTodayLogs() {
-    const [resLogs, resStats] = await Promise.all([
-        chrome.storage.local.get('dewsecure_logs'),
-        chrome.storage.local.get('dewsecure_stats')
-    ]);
-    const logs = Array.isArray(resLogs.dewsecure_logs) ? resLogs.dewsecure_logs : [];
-    const stats = resStats.dewsecure_stats || {};
-    const todayStr = new Date().toDateString();
-    const todayLogs = logs.filter(l => l.date === todayStr);
+    try {
+        const { dewsecure_logs: logs, dewsecure_stats: stats } = await chrome.storage.local.get(['dewsecure_logs', 'dewsecure_stats']);
+        const todayLogs = (logs || []).filter(l => new Date(l.ts).toDateString() === new Date().toDateString());
+        
+        let count = todayLogs.length;
+        if (stats && stats.date === new Date().toDateString() && stats.todayBlocked > 0) count = stats.todayBlocked;
+        
+        const badge = document.getElementById('logCountBadge');
+        if (badge) badge.textContent = `${count} ${window.t("log_items") || "items"}`;
+        
+        const listEl = document.getElementById('logsList');
+        if (!listEl) return;
+        
+        if (todayLogs.length === 0) {
+            listEl.innerHTML = `<div style="text-align: center; color: #9ca3af; font-size: 12px; padding: 40px 20px;">${window.t("logs_empty") || "暂无拦截记录"}</div>`;
+            return;
+        }
 
-    // 🛡️ 修复：获取真实的今日拦截总数，如果大于日志条数，显示“+”
-    const realTodayBlocked = stats.date === todayStr ? stats.todayBlocked : 0;
-    const displayCount = realTodayBlocked > 0 ? realTodayBlocked : todayLogs.length;
-    
-    const badge = document.getElementById('logCountBadge');
-    if (badge) badge.textContent = `${displayCount} ${window.t('log_items')}`;
+        const grouped = {};
+        todayLogs.forEach(l => {
+            const domain = l.domain || '未知';
+            if (!grouped[domain]) grouped[domain] = [];
+            grouped[domain].push(l);
+        });
 
-    const list = document.getElementById('logsList');
-    if (!list) return;
+        const groupList = Object.keys(grouped).map(domain => {
+            const records = grouped[domain].reverse();
+            const firstRecord = records[0];
+            const time = new Date(firstRecord.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            const innerHTML = records.map(r => {
+                const rTime = new Date(r.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                // 使用单行截断代替硬换行，防止长链接变成一坨乱码
+                return `<div class="logs-url-row">
+                    <span class="logs-url-text" title="${r.url || ''}">${r.url || '未知路径'}</span>
+                    <span class="logs-url-time">${rTime}</span>
+                </div>`;
+            }).join('');
 
-    if (todayLogs.length === 0) {
-        list.innerHTML = `<div style="text-align: center; color: #9ca3af; font-size: 12px; padding: 20px;">${window.t('logs_empty') || '暂无拦截记录'}</div>`;
-        return;
+            return `
+            <details class="logs-item">
+                <summary class="logs-summary">
+                    <div class="logs-summary-content">
+                        <div style="flex: 1; overflow: hidden;">
+                            <div class="logs-domain">${domain}</div>
+                            <div class="logs-type">${firstRecord.type || 'dnr'}</div>
+                        </div>
+                        <div class="logs-meta">
+                            <span class="logs-badge">${records.length} ${window.t("log_times") || 'times'}</span>
+                            <span class="logs-time">${time}</span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="logs-details-content">
+                    ${innerHTML}
+                </div>
+            </details>`;
+        }).sort((a, b) => b.length - a.length).join('');
+
+        listEl.innerHTML = groupList;
+    } catch (e) {
+        console.error("Render logs error:", e);
     }
-
-    const grouped = {};
-    todayLogs.forEach(log => {
-        const d = extractDomain(log);
-        if (!grouped[d]) grouped[d] = [];
-        grouped[d].push(log);
-    });
-
-    const sortedDomains = Object.keys(grouped).map(domain => ({
-        domain: domain,
-        count: grouped[domain].length,
-        records: grouped[domain].reverse()
-    })).sort((a, b) => b.count - a.count);
-
-    list.innerHTML = sortedDomains.map((item) => {
-        const firstRecord = item.records[0];
-        const time = new Date(firstRecord.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const innerHTML = item.records.map(r => {
-            const rTime = new Date(r.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            return `<div style="display: flex; justify-content: space-between; padding: 6px 10px; font-size: 11px; color: #6b7280; border-bottom: 1px solid rgba(0,0,0,0.05);">
-                <span>${escapeHTML(r.url || '未知路径')}</span>
-                <span>${rTime}</span>
-            </div>`;
-        }).join('');
-
-        return `
-        <details class="hover-card" style="background: rgba(255,255,255,0.6); border-radius: 8px; margin-bottom: 8px; overflow: hidden;">
-            <summary style="display: flex; justify-content: space-between; align-items: center; padding: 10px; outline: none; list-style: none;">
-                <div style="flex: 1; overflow: hidden;">
-                    <div style="font-weight: 600; font-size: 13px; color: #1c1c1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(item.domain)}</div>
-                    <div style="font-size: 11px; color: #6b7280;">${getTypeText(firstRecord.type)}</div>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 12px; font-weight: bold; color: #3b82f6; background: rgba(59,130,246,0.1); padding: 2px 8px; border-radius: 12px;">${item.count} ${window.t('log_times')}</span>
-                    <span style="font-size: 11px; color: #9ca3af;">${time}</span>
-                </div>
-            </summary>
-            <div style="background: rgba(255,255,255,0.4); padding: 4px 0;">${innerHTML}</div>
-        </details>`;
-    }).join('');
 }
+
 
 export async function renderTotalStats() {
     const res = await chrome.storage.local.get('dewsecure_logs');
@@ -161,99 +161,20 @@ export async function renderTotalStats() {
 }
 
 export async function updateUserUI(user) {
-    const loginText = document.getElementById('loginBtnText');
-    if (loginText) loginText.textContent = user ? window.t('btn_status') : window.t('btn_login');
-
-    // 🌟 关键修复：页面加载时，先强制把 storage 里的状态同步到 UI，消灭数据脱节
     const allToggleMap = {
         'dnrToggle': 'dnrEnabled', 'antiHijackToggle': 'antiHijackEnabled',
         'trackerToggle': 'blockTrackers', 'antiBypassToggle': 'antiBypassEnabled',
         'cookieToggle': 'hideCookieNotices', 'placeholderToggle': 'hideAdPlaceholders',
-        'socialToggle': 'blockSocialTrackers'
+        'socialToggle': 'blockSocialTrackers',
+        'phishingToggle': 'phishingEnabled', 'intelToggle': 'intelEnabled',
+        'aiFourToggle': 'aiFourEnabled'
     };
-    const { dewsecure_settings: initSettings } = await chrome.storage.local.get('dewsecure_settings');
-    const iSet = initSettings || {};
-    for (const [id, key] of Object.entries(allToggleMap)) {
-        const el = document.getElementById(id);
-        if (el && iSet[key] !== undefined) {
-            el.checked = iSet[key] !== false;
-        }
-    }
-
-    const upgradeBtn = document.getElementById('upgradeBtn');
-    const upgradeText = document.querySelector('.btn-upgrade-text');
-    const isPremium = user?.tier === 'pro' || user?.tier === 'family' || user?.tier === 'premium' || user?.tier === 'trial';
-
-    // 🌟 核心修复：统一处理所有 PRO 开关的状态（Free 禁用/变灰，PRO 启用/恢复状态）
-    const proSwitchConfig = {
-        'phishingToggle': { key: 'phishingEnabled', default: true },
-        'intelToggle': { key: 'intelEnabled', default: true },
-        'aiFourToggle': { key: 'aiFourEnabled', default: true }
-    };
-
     const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
     const s = settings || {};
-
-    Object.entries(proSwitchConfig).forEach(([id, config]) => {
-        const switchEl = document.getElementById(id);
-        if (!switchEl) return;
-        
-        const container = switchEl.closest('.feature-row') || switchEl.closest('label') || switchEl.parentElement;
-        
-        if (!isPremium) {
-            switchEl.checked = false;
-            switchEl.disabled = true; // 🔒 F3 确保免费用户强制关闭
-            if (container) {
-                container.style.opacity = '0.4';
-                container.style.pointerEvents = 'none';
-            }
-        } else {
-            switchEl.disabled = false;
-            if (container) {
-                container.style.opacity = '1';
-                container.style.pointerEvents = 'auto';
-            }
-            // 🌟 移除所有强制覆盖逻辑。尊重用户本地存储的状态
-            const savedVal = s[config.key];
-            switchEl.checked = savedVal !== false;
-        }
-    });
-
-    // 🌟 如果用户是 PRO，通知后台立刻拉取情报
-    if (isPremium) {
-        chrome.runtime.sendMessage({ type: 'FORCE_SYNC_PRO_DATA' });
+    for (const [id, key] of Object.entries(allToggleMap)) {
+        const el = document.getElementById(id);
+        if (el && s[key] !== undefined) el.checked = s[key] !== false;
     }
-
-    if (upgradeBtn && upgradeText) {
-        if (isPremium) {
-            upgradeText.textContent = window.t('btn_upgraded') || 'Manage Subscription';
-            upgradeBtn.onclick = async () => {
-                const baseUrl = 'https://dewsecure.com/dashboard.html';
-                if (!user.token) { chrome.tabs.create({ url: baseUrl }); return; }
-                try {
-                    const r = await fetch('https://dewsecure.com/auth/handoff', {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${user.token}` }
-                    });
-                    if (!r.ok) throw new Error('handoff failed: ' + r.status);
-                    const { code } = await r.json();
-                    if (!code) throw new Error('empty handoff code');
-                    chrome.tabs.create({ url: `${baseUrl}#code=${encodeURIComponent(code)}` });
-                } catch (e) {
-                    console.warn('⚠️ handoff 失败，回退到无令牌跳转', e);
-                    chrome.tabs.create({ url: baseUrl });
-                }
-            };
-            upgradeBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
-        } else {
-            upgradeText.textContent = window.t('btn_upgrade') || 'Upgrade to Pro';
-            upgradeBtn.onclick = () => {
-                chrome.tabs.create({ url: 'https://dewsecure.com/pricing.html' });
-            };
-            upgradeBtn.style.background = 'linear-gradient(135deg, #FFD966, #FFC107)';
-        }
-    }
-
 }
 
 
@@ -347,10 +268,10 @@ export async function renderSavings() {
         const groupedList = Object.values(grouped).reverse();
 
         listContainer.innerHTML = groupedList.map(item => `
-            <div class="savings-list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(255,255,255,0.4); border-radius: 12px; margin: 0 4px 8px 4px;">
+            <div class="savings-list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(0,0,0,0.06); transition: background 0.2s; box-sizing: border-box; width: 100%;">
                 <div style="flex: 1; overflow: hidden;">
-                    <div style="font-weight: 600; font-size: 13px; color: #1c1c1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.domain}</div>
-                    <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">${item.latestTime} · ${item.count} ${window.t('log_times') || 'times'}</div>
+                    <div class="saving-domain" style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.domain}</div>
+                    <div class="saving-time" style="font-size: 11px; margin-top: 2px;">${item.latestTime} · ${item.count} ${window.t('log_times') || 'times'}</div>
                 </div>
                 <div style="font-size: 13px; font-weight: 700; color: #10b981; margin-left: 10px;">
                     - ${formatBytes(item.bytes)}

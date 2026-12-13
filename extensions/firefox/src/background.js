@@ -109,3 +109,12 @@ self.testModelUpdate = async () => {
     console.log(res);
     return res;
 };
+
+// 🌟 暴露全局 Phish 模型测试函数
+self.testPhishModelUpdate = async () => {
+    console.log("=== 开始手动触发 Phish 模型更新 ===");
+    const res = await checkAndUpdatePhishModel({ force: true });
+    console.log("=== Phish 模型更新最终结果 ===");
+    console.log(res);
+    return res;
+};
