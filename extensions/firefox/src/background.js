@@ -1,3 +1,4 @@
+import { checkAndUpdateModel } from './modelManager.js';
 // 🔒 S-06 修复：限制 content script 读取 storage.local，保护 Token 安全
 if (chrome.storage && chrome.storage.local && chrome.storage.local.setAccessLevel) {
     chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(e => {
@@ -91,3 +92,20 @@ chrome.alarms.onAlarm.addListener(a => {
 });
 // 启动时立即清理一次
 purgeExpiredTempAllow();
+
+// 🌟 监听来自 popup 的主动更新请求
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type === 'CHECK_UPDATE') {
+        checkAndUpdateModel().then(res => sendResponse(res)).catch(() => sendResponse({ updated: false }));
+        return true; // 保持异步通道
+    }
+});
+
+// 🌟 暴露全局测试函数，方便在 Service Worker 控制台直接调用
+self.testModelUpdate = async () => {
+    console.log("=== 开始手动触发模型更新 ===");
+    const res = await checkAndUpdateModel();
+    console.log("=== 模型更新最终结果 ===");
+    console.log(res);
+    return res;
+};

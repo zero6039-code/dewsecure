@@ -22,9 +22,7 @@
                 <span class="logo-text" style="font-size: 18px !important; font-weight: 800 !important; margin-left: 6px;">DewSecure</span>
             </a>
             <!-- 登录按钮移到右上角 -->
-            <button class="btn-login glass" id="loginBtn" style="width: auto; min-width: 110px; padding: 6px 14px; height: 34px; font-size: 12px; border-radius: 20px; border: 1px solid rgba(0,0,0,0.1);">
-                <span class="btn-login-text" id="loginBtnText">Login / Register</span>
-            </button>
+            
         </header>
 
         <!-- 状态文本独立居中 -->
@@ -127,15 +125,15 @@
             </div>
             <div style="margin: 20px 16px 10px 16px; height: 1px; background: rgba(0,0,0,0.06);"></div>
             <div class="feature-row" data-requires="premium">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_phishing">AI Phishing Detection</span> <span class="pro-badge">PRO</span></div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_phishing_desc">Identifies malicious and phishing pages</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_phishing">AI Phishing Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_phishing_desc">Identifies malicious and phishing pages</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="phishingToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row" data-requires="premium">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_intel">Real-time Threat Intel</span> <span class="pro-badge">PRO</span></div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_intel_desc">Dynamically blocks newly emerged phishing domains (PRO)</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_intel">Real-time Threat Intel</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_intel_desc">Dynamically blocks newly emerged phishing domains</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="intelToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row" data-requires="premium">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_ai">AI Smart Real-time Detection</span> <span class="pro-badge">PRO</span></div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_ai_desc">Identifies uncaptured ads and threats</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_ai">AI Smart Real-time Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_ai_desc">Identifies uncaptured ads and threats</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="aiFourToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
         </div>
@@ -268,66 +266,8 @@
         </div>
     </nav>
 
-    <!-- 弹窗组件保持不变 -->
-    <div class="modal-overlay hidden" id="authModal">
-        <div class="modal-card glass">
-            <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
-            <div class="auth-step" data-step="email">
-                <div class="auth-icon">🛡️</div><h2 class="auth-title" data-i18n="auth_title">登录 / 注册</h2><p class="auth-subtitle" data-i18n="auth_subtitle">首次使用将自动创建账号</p>
-                <input type="email" class="auth-input" id="authEmail" placeholder="your@email.com" autocomplete="email"><button class="auth-primary-btn" id="sendOtpBtn" data-i18n="auth_send_otp">发送验证码</button>
-                <div class="auth-divider" style="margin: 16px 0; display: flex; align-items: center; color: #8b949e; font-size: 11px;"><div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div><span style="padding: 0 10px;">OR</span><div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div></div>
-                <button class="auth-primary-btn" id="googleLoginBtn" style="background: #fff; color: #333; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #ddd;"><svg style="width: 16px; height: 16px;" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Google</button>
-                <p class="auth-hint" id="emailHint"></p>
-            </div>
-            <div class="auth-step hidden" data-step="otp">
-                <div class="auth-icon">📧</div><h2 class="auth-title" data-i18n="auth_otp_title">输入验证码</h2><p class="auth-subtitle"><span data-i18n="auth_otp_sent">验证码已发送至</span><br><strong id="sentEmail" class="auth-email-highlight"></strong></p>
-                <div id="otpHint" style="display:none; color:#f85149; font-size:12px; margin-top:5px; text-align:left;"></div><input type="text" class="auth-input otp-input" id="otpInput" maxlength="8" placeholder="00000000" inputmode="numeric" autocomplete="one-time-code"><button class="auth-primary-btn" id="verifyOtpBtn" data-i18n="auth_verify">验证</button>
-                <div id="spamTip" style="display:none; font-size: 11px; color: #8b949e; margin-top: -10px; margin-bottom: 15px;">没收到邮件？请检查垃圾邮件箱。</div><button class="auth-link-btn" id="resendOtpBtn" data-i18n="auth_resend">重新发送验证码</button><button class="auth-link-btn" id="backToEmailBtn" data-i18n="auth_back_email">← 返回修改邮箱</button>
-            </div>
-            <div class="auth-step hidden" data-step="logged-in">
-                <div class="auth-icon success">✅</div><h2 class="auth-title" data-i18n="auth_logged_in">已登录</h2><p class="auth-subtitle auth-email-highlight" id="loggedInEmail"></p>
-                <div class="account-info"><div class="account-row"><span class="account-label" data-i18n="auth_tier">订阅状态</span><span class="account-value tier-badge" id="accountTier" data-i18n="auth_free">免费版</span></div><div class="account-row"><span class="account-label" data-i18n="auth_expiry">到期时间</span><span class="account-value" id="accountExpiry">—</span></div><div class="account-row"><span class="account-label" data-i18n="auth_devices">设备</span><span class="account-value" id="accountDevices">1 / 3</span></div></div>
-                <button class="auth-primary-btn" id="activateTrialBtn" style="background: linear-gradient(135deg, #FFD966, #FFC107); color: #8a5a00; margin-bottom: 8px;" data-i18n="auth_activate_trial">点击激活 30 天高级版</button><button class="auth-primary-btn" id="manageAccountBtn" data-i18n="auth_manage">管理账号</button><button class="auth-link-btn danger" id="logoutBtn" data-i18n="auth_logout">退出登录</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay hidden" id="confirmModal">
-        <div class="modal-card glass confirm-card">
-            <div class="auth-step">
-                <div class="auth-icon warn">⚠️</div><h2 class="auth-title" data-i18n="confirm_logout_title">退出登录？</h2><p class="auth-subtitle" data-i18n="confirm_logout_desc">退出后将回到免费版，<br>高级功能将不可用。</p>
-                <button class="auth-primary-btn danger" id="confirmLogoutBtn" data-i18n="confirm_logout_btn">确认退出</button><button class="auth-link-btn" id="cancelLogoutBtn" data-i18n="confirm_cancel">取消</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay hidden" id="trialActivateModal">
-        <div class="modal-card glass confirm-card">
-            <div class="auth-step">
-                <div class="auth-icon" style="filter: drop-shadow(0 4px 8px rgba(255, 193, 7, 0.4));">🎁</div><h2 class="auth-title" data-i18n="trial_modal_title">激活 30 天高级版</h2><p class="auth-subtitle" data-i18n="trial_modal_desc">您将被引导至官网 Pricing 页面，<br>激活成功后插件会自动更新状态。<br>是否继续？</p>
-                <button class="auth-primary-btn" id="confirmActivateBtn" style="background: linear-gradient(135deg, #FFD966, #FFC107); color: #8a5a00;" data-i18n="trial_modal_btn">前往激活</button><button class="auth-link-btn" id="cancelActivateBtn" data-i18n="confirm_cancel">取消</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay hidden" id="pauseConfirmModal">
-        <div class="modal-card glass confirm-card">
-            <div class="auth-step">
-                <div class="auth-icon warn">⚠️</div><h2 class="auth-title" data-i18n="pause_title">暂停保护？</h2><p class="auth-subtitle" data-i18n="pause_desc">关闭后，当前网站将完全暴露在广告、追踪器和钓鱼威胁之下。此操作仅对当前网站生效。</p>
-                <button class="auth-primary-btn danger" id="confirmPauseBtn" data-i18n="pause_confirm">确认暂停</button><button class="auth-link-btn" id="cancelPauseBtn" data-i18n="confirm_cancel">取消</button>
-            </div>
-        </div>
-    </div>
-
     <script type="module" src="popup.js"></script>
     <script src="i18n.js"></script>
 
-    <div id="glassLimitModal" class="glass-modal hidden" style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); backdrop-filter: blur(12px); transition: opacity 0.3s ease;">
-        <div style="background: rgba(255, 255, 255, 0.85); border-radius: 16px; padding: 24px; width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center; border: 1px solid rgba(255,255,255,0.5);">
-            <div style="font-size: 40px; margin-bottom: 12px;">🚫</div><h3 style="margin: 0 0 10px 0; color: #1c1c1e; font-size: 18px;">Device Limit Reached</h3><p style="margin: 0 0 20px 0; color: #3a3a3c; font-size: 13px; line-height: 1.4;">您的设备数已达上限 (3/3)。请前往 Dashboard 解绑其他设备后重试。</p>
-            <button id="btnGoDashboard" style="width: 100%; padding: 12px; margin-bottom: 10px; border: none; border-radius: 10px; background: #10b981; color: white; font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(16,185,129,0.3);">去 Dashboard 解绑</button><button id="btnCloseLimitModal" style="width: 100%; padding: 12px; border: none; border-radius: 10px; background: rgba(0,0,0,0.05); color: #8b949e; font-weight: 600; font-size: 14px; cursor: pointer;">关闭</button>
-        </div>
-    </div>
-
-</body>
+    </body>
 </html>

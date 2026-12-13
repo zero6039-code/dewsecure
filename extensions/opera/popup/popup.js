@@ -1,11 +1,3 @@
-import { getCurrentUser, fetchUserProfile, logoutUser } from '../src/authManager.js';
-import { updateStats as _updateStats } from './views.js';
-import { initAuthUI } from './auth-ui.js';
-import { initAccountUI, renderLoggedInView } from './account-ui.js';
-import { updateSiteInfo, updateUserUI, renderTodayLogs, renderTotalStats, renderSavings } from './modules/ui-render.js';
-import { bindMiscEvents } from './modules/events.js';
-import { showDeviceLimitModal } from './modules/limit-modal.js';
-import { reportDeviceSilently } from '../src/deviceManager.js';
 
 let renderTimeout = null;
 let isSyncing = false;
@@ -13,84 +5,17 @@ window._deviceLimitReached = false;
 const updateStats = (stats) => { if (typeof _updateStats === 'function') _updateStats(stats); };
 window.updateStats = updateStats;
 
-window.syncUserState = async function syncUserState() {
-    if (isSyncing) return; // 阻止并发
-    isSyncing = true;
-    
-    try {
-    if (window._skipNextDeviceSync) {
-        window._skipNextDeviceSync = false;
-        return;
-    }
-    let user = await getCurrentUser();
-    
-    if (!user) {
-        // 🌟 只要没登录，立刻清理超限标志，防止幽灵拦截
-        await chrome.storage.local.remove('dewsecure_device_limit_reached');
-        updateUserUI(null);
-        return;
-    }
-
-    // 🌟 核心修复：每次同步都去后台核实。如果是同一台设备，服务器 Trigger 会直接放行更新！
-    console.log("🔄 [Popup] 正在尝试同步设备状态...");
-    const reportRes = await reportDeviceSilently(user.token, true);
-    
-    if (reportRes && reportRes.status === 'LIMIT_EXCEEDED') {
-        console.warn("🚫 [Popup] 设备数已满，强制回退 Free 并弹窗。");
-        window._deviceLimitReached = true; // 🚀 核心修复：阻止后续登录成功渲染
-        
-        // 🌟 回归原始逻辑：刷新UI，隐藏登录框，弹窗，然后立即返回
-        updateUserUI(null); 
-
-        const authModal = document.getElementById('authModal');
-        if (authModal) authModal.classList.add('hidden');
-
-        const transFn = window.t || ((k) => k);
-        showDeviceLimitModal(transFn);
-        return; // 🛑 关键：立即终止，防止任何后续操作覆盖弹窗
-    }
-
-    // 🌟 只要不是明确超额（无论是成功、网络错误、或者是同设备心跳更新），彻底解除封印！
-    console.log("✅ [Popup] 设备已就绪，解除超限锁定");
-    window._deviceLimitReached = false; // 🚀 重置标志
-    await chrome.storage.local.remove('dewsecure_device_limit_reached');
-
-    // 🌟 解除超限时，隐藏静态弹窗
-    const glassModal = document.getElementById('glassLimitModal');
-    if (glassModal) {
-        glassModal.classList.add('hidden');
-        glassModal.style.display = 'none';
-    }
-
-    // 🌟 强制先去云端拉取最新状态，再渲染，杜绝使用本地旧缓存造成的闪烁
-    user = await fetchUserProfile();
-    
-    // 🔒 修复：移除强制开启用户设置的逻辑，尊重用户意愿
-    
-    updateUserUI(user);
-
-    const authModal = document.getElementById('authModal');
-    if (authModal && !authModal.classList.contains('hidden')) {
-        if (user) {
-            authModal.querySelectorAll('.auth-step').forEach(el => el.classList.toggle('hidden', el.dataset.step !== 'logged-in'));
-            renderLoggedInView(user);
-        } else {
-            authModal.querySelectorAll('.auth-step').forEach(el => el.classList.toggle('hidden', el.dataset.step !== 'email'));
-        }
-    }
-    } finally {
-        isSyncing = false;
-    }
-}
+window.syncUserState = async function() {};
 
 async function init() {
     bindMiscEvents();
-    initAuthUI();
-    initAccountUI();
+    
+    
 
     const { dewsecure_stats: stats } = await chrome.storage.local.get('dewsecure_stats');
     updateStats(stats);
     await updateSiteInfo();
+    chrome.runtime.sendMessage({ type: 'CHECK_UPDATE' }).catch(() => {});
     
 
     // 🌗 主题切换逻辑
@@ -135,7 +60,7 @@ async function init() {
     }
     
     // 启动时强制核实一次状态
-    await window.syncUserState();
+    
 
     const versionSpan = document.getElementById('appVersion');
     // 📊 取消延时，在页面显示前直接同步等待渲染，杜绝 0 闪烁
@@ -169,11 +94,7 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
             }, 300);
         }
 
-        if (changes['dewsecure_user']) {
-            if (!window._deviceLimitReached) {
-                window.syncUserState();
-            }
-        }
+        
 
         // 🔒 当后台保存设置后，实时同步给 UI，且不触发 change 事件
         if (changes['dewsecure_settings']) {
@@ -219,11 +140,7 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
     }
 });
 
-chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === 'AUTH_STATE_CHANGED') {
-        window.syncUserState();
-    }
-});
+
 
 
 // 🌟 动态注入版本号

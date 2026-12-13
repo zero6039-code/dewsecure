@@ -156,8 +156,8 @@ export function bindMiscEvents() {
 
             if (PRO_ONLY_TOGGLES.includes(settingKey)) {
                 const user = await getCurrentUser();
-                const isPro = user && ['pro', 'trial', 'family', 'premium'].includes(user.tier);
-                if (!isPro && isChecked) {
+                
+                if (false) {
                     e.target.checked = false;
                     if (window.showUpgradeModal) {
                         window.showUpgradeModal();
