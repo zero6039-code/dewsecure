@@ -1,7 +1,6 @@
 import { getSettings, LOG_KEY } from '../settings.js';
 import { recordBlock, getMatchedStats } from '../stats.js';
 import { cleanExpiredTempWhitelist } from '../tempWhitelistManager.js';
-import { jwtPayload } from '../../authManager.js';
 import { isValidWhitelistDomain, getETLD1 } from './validators.js';
 
 const SB_URL = 'https://uvbaioqqjqseapcancvi.supabase.co';
@@ -29,8 +28,6 @@ export async function handleGetStats() {
 }
 export async function handleReportFeedback(message) {
     try {
-        const { dewsecure_user: user } = await chrome.storage.local.get('dewsecure_user');
-        if (!user || !user.token) return { ok: false, error: 'Please login to report false positives/negatives' };
         let host = message.domain;
         let tab = null;
         if (!host) {
@@ -48,12 +45,8 @@ export async function handleReportFeedback(message) {
         if (host === chrome.runtime.id || !host.includes('.')) return { ok: false, error: 'Invalid domain' };
         if (!isValidWhitelistDomain(getETLD1(host))) return { ok: false, error: 'Invalid domain' };
         const domainOnly = getETLD1(host);
-        let userId = null;
-        if (user && user.token) {
-            const payload = jwtPayload(user.token);
-            if (payload) userId = payload.sub;
-        }
-        const authHeader = user?.token ? `Bearer ${user.token}` : `Bearer ${SB_KEY}`;
+        const userId = null;
+        const authHeader = `Bearer ${SB_KEY}`;
         const res = await fetch(`${SB_URL}/rest/v1/reports`, {
             method: 'POST',
             headers: { 'apikey': SB_KEY, 'Authorization': authHeader, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },

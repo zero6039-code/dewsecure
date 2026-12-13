@@ -205,10 +205,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             btnClose.style.background = "#ef4444";
         }
     } else {
-        const { dewsecure_user } = await chrome.storage.local.get('dewsecure_user');
-        const isPro = dewsecure_user && ['pro', 'trial', 'family', 'premium'].includes(dewsecure_user.tier);
         const proTip = document.getElementById('pro-tip');
-        if (isPro && proTip) proTip.style.display = 'none';
+        if (proTip) proTip.style.display = 'none';
 
         const reasonsParam = params.get('reasons');
         if (reasonsParam) {

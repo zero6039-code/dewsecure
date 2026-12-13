@@ -165,18 +165,6 @@ body {
     background: linear-gradient(90deg, #FF9500, #F0603E);
 }
 
-.limit-card.premium {
-    background: linear-gradient(135deg,
-        rgba(255, 215, 100, 0.55),
-        rgba(255, 180, 200, 0.45));
-    border: 1px solid rgba(255, 215, 100, 0.5);
-}
-
-.limit-card.premium .limit-label,
-.limit-card.premium .limit-value {
-    color: #8a5a00;
-}
-
 /* ============ 站点卡片 ============ */
 .site-card {
     display: flex;
@@ -331,37 +319,6 @@ body {
     transform: translateX(22px) scale(0.94);
 }
 
-/* ============ 升级按钮 ============ */
-.btn-upgrade {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1c1c1e;
-    background: linear-gradient(135deg,
-        rgba(255, 215, 100, 0.75),
-        rgba(255, 180, 200, 0.65),
-        rgba(180, 200, 255, 0.65));
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.btn-upgrade:hover {
-    transform: translateY(-1px);
-    box-shadow:
-        0 12px 28px rgba(31, 38, 135, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.btn-upgrade:active { transform: translateY(0); }
-
-.btn-upgrade-icon { font-size: 14px; }
-
 /* ============ 反馈卡片 ============ */
 .feedback-card { padding: 12px 14px; }
 
@@ -483,10 +440,6 @@ body {
     border-radius: 100px;
 }
 
-/* ============================================================
-   Premium 功能锁定
-   ============================================================ */
-
 /* 锁定的功能行：灰显 */
 .feature-row.locked {
     opacity: 0.55;
@@ -547,7 +500,6 @@ body {
     animation: shake 0.35s ease;
 }
 
-
 /* ============================================================
    登录 + 升级 双按钮布局
    ============================================================ */
@@ -555,58 +507,6 @@ body {
 .action-row {
     display: flex;
     gap: 8px;
-}
-
-.action-row .btn-login {
-    flex: 0 0 auto;
-    min-width: 80px;
-}
-
-.action-row .btn-upgrade {
-    flex: 1;
-}
-
-/* 登录按钮：次级样式（半透明玻璃） */
-.btn-login {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 14px;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1c1c1e;
-    background: rgba(255, 255, 255, 0.55);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-}
-
-.btn-login:hover {
-    background: rgba(255, 255, 255, 0.85);
-    transform: translateY(-1px);
-    box-shadow:
-        0 12px 28px rgba(31, 38, 135, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.btn-login:active {
-    transform: translateY(0);
-}
-
-/* 已升级状态：按钮变灰且不可点 */
-.btn-upgrade.upgraded {
-    background: linear-gradient(135deg,
-        rgba(52, 199, 89, 0.20),
-        rgba(52, 199, 89, 0.12));
-    color: #1a8a3a;
-    cursor: default;
-    pointer-events: none;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-.btn-upgrade.upgraded .btn-upgrade-icon {
-    filter: saturate(1.2);
 }
 
 /* 锁定的功能行：彻底禁用点击（无任何响应） */
@@ -708,22 +608,6 @@ body {
     pointer-events: none;
 }
 
-/* ============ 卡片本身也要有悬停效果 ============ */
-
-/* 通用玻璃卡片悬停：轻微上浮 + 阴影加强 */
-.stat-card,
-.limit-card,
-.site-card,
-.feedback-card,
-.features-card,
-.btn-login,
-.btn-upgrade:not(.upgraded) {
-    transition:
-        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        background 0.3s ease;
-}
-
 .stat-card:hover {
     transform: translateY(-2px) scale(1.02);
     box-shadow:
@@ -763,31 +647,6 @@ body {
         background 0.25s ease,
         box-shadow 0.25s ease,
         border-color 0.25s ease;
-}
-
-/* 登录按钮：悬停渐变 */
-.btn-login:hover {
-    background: linear-gradient(135deg,
-        rgba(120, 180, 255, 0.35),
-        rgba(190, 130, 255, 0.30));
-    transform: translateY(-1px) scale(1.03);
-}
-
-.btn-login:active {
-    transform: translateY(0) scale(0.98);
-}
-
-/* 升级按钮：悬停渐变加强 */
-.btn-upgrade:not(.upgraded):hover {
-    background: linear-gradient(135deg,
-        rgba(255, 215, 100, 0.90),
-        rgba(255, 180, 200, 0.80),
-        rgba(180, 200, 255, 0.80));
-    transform: translateY(-1px) scale(1.02);
-}
-
-.btn-upgrade:not(.upgraded):active {
-    transform: translateY(0) scale(0.98);
 }
 
 /* ============================================================
@@ -853,47 +712,6 @@ body {
 .header:hover .status-badge.paused {
     transform: scale(1.06);
     box-shadow: 0 0 12px rgba(240, 96, 62, 0.35);
-}
-
-/* ============================================================
-   已升级按钮（高级版）：悬停也有渐变反馈
-   ============================================================ */
-
-.btn-upgrade.upgraded {
-    transition:
-        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        background 0.3s ease;
-    pointer-events: auto;   /* 覆盖之前的 none，允许悬停 */
-    cursor: default;
-}
-
-.btn-upgrade.upgraded:hover {
-    background: linear-gradient(135deg,
-        rgba(52, 199, 89, 0.32),
-        rgba(120, 230, 160, 0.24));
-    transform: scale(1.02);
-    box-shadow:
-        0 8px 20px rgba(52, 199, 89, 0.20),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-.btn-upgrade.upgraded:hover .btn-upgrade-icon {
-    transform: scale(1.15) rotate(8deg);
-}
-
-.btn-upgrade-icon {
-    display: inline-block;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* 已升级按钮文字：悬停时颜色加深 */
-.btn-upgrade.upgraded:hover .btn-upgrade-text {
-    color: #0f7a2e;
-}
-
-.btn-upgrade-text {
-    transition: color 0.3s ease;
 }
 
 /* ============================================================
@@ -973,35 +791,6 @@ body {
     box-shadow: 0 4px 12px rgba(240, 96, 62, 0.25);
 }
 
-/* ============ 已升级按钮（禁用状态也要有反馈）============ */
-.btn-upgrade.upgraded {
-    pointer-events: auto;        /* 覆盖之前的 none，允许悬停 */
-    cursor: default;
-    transition:
-        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 0.3s ease,
-        background 0.3s ease;
-}
-
-.btn-upgrade.upgraded:hover {
-    transform: translateY(-1px) scale(1.02);
-    background: linear-gradient(135deg,
-        rgba(52, 199, 89, 0.35),
-        rgba(52, 199, 89, 0.22));
-    box-shadow:
-        0 10px 24px rgba(52, 199, 89, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-.btn-upgrade.upgraded .btn-upgrade-icon {
-    display: inline-block;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.btn-upgrade.upgraded:hover .btn-upgrade-icon {
-    transform: rotate(15deg) scale(1.15);
-}
-
 /* ============ AI 每日额度卡片 ============ */
 .limit-card {
     transition:
@@ -1014,24 +803,6 @@ body {
     transform: translateY(-1px);
     box-shadow:
         0 12px 28px rgba(31, 38, 135, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-/* 免费版额度卡悬停：蓝紫渐变背景 */
-.limit-card:not(.premium):hover {
-    background: linear-gradient(135deg,
-        rgba(255, 255, 255, 0.72),
-        rgba(220, 235, 255, 0.68),
-        rgba(240, 220, 255, 0.65));
-}
-
-/* 高级版额度卡悬停：金光渐变加强 */
-.limit-card.premium:hover {
-    background: linear-gradient(135deg,
-        rgba(255, 215, 100, 0.75),
-        rgba(255, 180, 200, 0.65));
-    box-shadow:
-        0 12px 28px rgba(255, 193, 7, 0.18),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -1048,14 +819,6 @@ body {
     transform: scale(1.12);
 }
 
-.limit-card.premium:hover .limit-value {
-    background: linear-gradient(135deg, #8a5a00, #d4a017);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    font-weight: 700;
-}
-
 /* 进度条：悬停时轻微加粗 */
 .limit-progress {
     transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1068,14 +831,6 @@ body {
 /* "AI 每日额度" 文字悬停时颜色加深 */
 .limit-label {
     transition: color 0.3s ease;
-}
-
-.limit-card:not(.premium):hover .limit-label {
-    color: #2c2c2e;
-}
-
-.limit-card.premium:hover .limit-label {
-    color: #6a4200;
 }
 
 /* ============================================================
@@ -1650,37 +1405,6 @@ body {
 .logo:hover .logo-img {
     transform: rotate(-8deg) scale(1.15);
 }
-
-/* 试用 Banner */
-.trial-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 12px;
-    background: linear-gradient(135deg, rgba(255, 230, 150, 0.65), rgba(255, 200, 180, 0.55));
-    border: 1px solid rgba(255, 200, 100, 0.5);
-    border-radius: 12px;
-    animation: slideDown 0.3s ease;
-}
-.trial-banner.hidden { display: none; }
-.trial-content {
-    font-size: 12px;
-    font-weight: 600;
-    color: #8a5a00;
-    line-height: 1.4;
-    cursor: pointer;
-}
-.trial-close {
-    background: transparent;
-    border: none;
-    color: #d48a00;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 50%;
-    transition: background 0.2s;
-}
-.trial-close:hover { background: rgba(255, 255, 255, 0.4); }
 @keyframes slideDown {
     from { opacity: 0; transform: translateY(-10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -1878,7 +1602,6 @@ body {
 .lang-options::-webkit-scrollbar { width: 4px; }
 .lang-options::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
 
-
 /* 🌟 列表项悬停动画 */
 .hover-card {
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1889,7 +1612,6 @@ body {
     background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.6)) !important;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
-
 
 /* 🌟 完美自适应布局 */
 html, body {
@@ -1907,7 +1629,6 @@ html, body {
     overflow-y: auto;
     overflow-x: hidden;
 }
-
 
 /* 🌟 完美呼吸感：上下左右全部留白 */
 .app {
@@ -2079,13 +1800,6 @@ html[data-theme="dark"] .bottom-nav-item.active {
     color: #3fb950 !important;
 }
 
-/* 登录按钮 */
-html[data-theme="dark"] .btn-login {
-    background: rgba(255, 255, 255, 0.1) !important;
-    color: #e6edf3 !important;
-    border-color: rgba(255, 255, 255, 0.15) !important;
-}
-
 /* 列表项、开关背景等 */
 html[data-theme="dark"] .savings-list-item,
 html[data-theme="dark"] .lang-option,
@@ -2117,3 +1831,576 @@ html[data-theme="dark"] #savingsListContainer .savings-list-item:hover {
 #themeToggleBtn:hover {
     transform: scale(1.15) rotate(15deg);
 }
+
+/* Settings 顶部纯图标导航栏 */
+.settings-tab {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    opacity: 0.5;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.settings-tab:hover {
+    transform: scale(1.2);
+    opacity: 0.9;
+}
+.settings-tab.active {
+    opacity: 1;
+}
+/* 点击后的底部高亮线条 */
+.settings-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; /* 覆盖在边框线上 */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 3px;
+    background-color: #3b82f6; /* 与主色调一致的蓝色 */
+    border-radius: 3px 3px 0 0;
+}
+
+/* 流量明细列表 */
+.savings-list-item:hover {
+    background: rgba(0, 0, 0, 0.03);
+}
+/* 去除最后一条的下划线 */
+.savings-list-item:last-child {
+    border-bottom: none !important;
+}
+
+/* --- 流量详情页列表字体适配 --- */
+.saving-domain { color: #1c1c1e; transition: color 0.3s; }
+.saving-time { color: #6b7280; transition: color 0.3s; }
+html[data-theme="dark"] .saving-domain { color: #e6edf3 !important; }
+html[data-theme="dark"] .saving-time { color: #8b949e !important; }
+
+/* --- Back 按钮悬停 --- */
+.nav-back-btn {
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+    margin-left: -12px; /* 视觉对齐 */
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nav-back-btn:hover {
+    background: rgba(59, 130, 246, 0.1);
+    transform: translateX(-2px);
+}
+html[data-theme="dark"] .nav-back-btn:hover {
+    background: rgba(59, 130, 246, 0.2);
+}
+
+/* 统计数据中间的分割线 */
+.stat-divider {
+    width: 1px;
+    background: rgba(0, 0, 0, 0.08);
+    margin: 12px 0; /* 上下留点空隙 */
+    border-radius: 1px;
+}
+/* 暗黑模式下的分割线 */
+html[data-theme="dark"] .stat-divider {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* --- 终极暗黑模式修复补丁 --- */
+
+/* 1. 修复图1：分割线被 flex 压扁，且暗黑模式颜色太淡 */
+.stat-divider {
+    width: 1px;
+    background: rgba(0, 0, 0, 0.1) !important;
+    margin: 16px 0 !important;
+    flex-shrink: 0; /* 防止在 flex 布局中被挤没 */
+}
+html[data-theme="dark"] .stat-divider {
+    background: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* 2. 修复图2、图3：Back 按钮在暗黑模式下变黑 */
+html[data-theme="dark"] .btn-back, 
+html[data-theme="dark"] .nav-back-btn {
+    color: #3b82f6 !important;
+}
+/* 确保悬停时依然有质感 */
+html[data-theme="dark"] .btn-back:hover,
+html[data-theme="dark"] .nav-back-btn:hover {
+    background: rgba(59, 130, 246, 0.2) !important;
+}
+
+/* 3. 修复图3：数字写死深色，全局统一为亮蓝色/白色 */
+/* 首页/统计页的数字 */
+.stat-value, #totalStatsValue {
+    color: #3b82f6 !important; /* 亮色模式用蓝色 */
+    transition: color 0.3s;
+}
+html[data-theme="dark"] .stat-value, 
+html[data-theme="dark"] #totalStatsValue {
+    color: #58a6ff !important; /* 暗黑模式用浅蓝，更护眼 */
+}
+
+/* 标题文字 */
+html[data-theme="dark"] .sub-view-title {
+    color: #e6edf3 !important;
+}
+
+/* 4. 通用类名修复：防止其他写死 #1c1c1e 的文字在暗黑下隐身 */
+html[data-theme="dark"] .feature-name,
+html[data-theme="dark"] .whitelist-header,
+html[data-theme="dark"] [style*="color: #1c1c1e"] {
+    color: #e6edf3 !important;
+}
+
+/* 亮色模式下的微透明底色 */
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    margin: 0 4px;
+}
+
+/* 亮色模式悬停 */
+.stat-block:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(147, 51, 234, 0.08));
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+/* 暗黑模式背景：与下方列表底色完全同步 */
+html[data-theme="dark"] .stat-block {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* 暗黑模式悬停：蓝紫发光微渐变 */
+html[data-theme="dark"] .stat-block:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(147, 51, 234, 0.15)) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2) !important;
+}
+
+/* --- 1. 恢复流量详情页顶部统计块透明（图1） --- */
+.stat-block {
+    padding: 12px;
+    border-radius: 12px;
+    transition: all 0.25s ease;
+    cursor: default;
+    background: transparent !important;
+    border: none !important;
+    margin: 0 !important;
+}
+.stat-block:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(147, 51, 234, 0.08)) !important;
+}
+html[data-theme="dark"] .stat-block:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(147, 51, 234, 0.15)) !important;
+}
+
+/* --- 2. 修复图2/图3暗黑模式下的惨白卡片 --- */
+/* 覆盖全局带 hover-card 或内联白底的容器 */
+html[data-theme="dark"] .hover-card,
+html[data-theme="dark"] details.hover-card,
+html[data-theme="dark"] .hover-card[style*="rgba(255,255,255,0.6)"],
+html[data-theme="dark"] .stat-card {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #e6edf3 !important;
+}
+
+/* 修复卡片内部的文字颜色（原代码可能写死了深色） */
+html[data-theme="dark"] .hover-card div,
+html[data-theme="dark"] .hover-card span,
+html[data-theme="dark"] .hover-card summary {
+    color: #e6edf3 !important;
+}
+
+/* 保留卡片内的蓝绿色数字（如拦截次数） */
+html[data-theme="dark"] .hover-card span[style*="color: #58a6ff"],
+html[data-theme="dark"] .hover-card span[style*="color: #3b82f6"] {
+    color: #58a6ff !important;
+}
+html[data-theme="dark"] .hover-card span[style*="color: #3b82f6"][style*="background"] {
+    background: rgba(59, 130, 246, 0.15) !important;
+}
+
+/* 修复图3的深灰色副标题（如 dnr-debug） */
+html[data-theme="dark"] .hover-card .text-gray-500,
+html[data-theme="dark"] .hover-card div[style*="color: #6b7280"] {
+    color: #8b949e !important;
+}
+
+
+/* --- 彻底干掉 logs 列表的旧卡片样式 --- */
+.logs-item {
+    background: transparent !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+    transition: background 0.2s;
+}
+.logs-item:hover {
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+.logs-item:last-child {
+    border-bottom: none !important;
+}
+html[data-theme="dark"] .logs-item {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] .logs-item:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+/* 展开的内容区域背景 */
+html[data-theme="dark"] .logs-item > div {
+    background: rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 强制恢复间距 */
+    overflow: hidden;
+    background: rgba(255,255,255,0.4) !important; /* 亮色底板 */
+    border: 1px solid rgba(0,0,0,0.03) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+.logs-item:last-child {
+    margin-bottom: 0 !important;
+}
+.logs-item:hover {
+    background: rgba(255,255,255,0.8) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+}
+
+/* 暗黑模式特调：拉开明暗对比，增加呼吸感 */
+html[data-theme="dark"] .logs-item {
+    background: rgba(255,255,255,0.06) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+html[data-theme="dark"] .logs-item:hover {
+    background: rgba(255,255,255,0.1) !important;
+}
+
+/* 确保列表容器有底部留白 */
+#logsList {
+    padding: 4px 16px 12px 16px !important;
+}
+
+/* 移除父容器干扰 */
+}
+#logsView > .glass {
+    margin: 8px 10px !important; /* 缩小大卡片的左右外边距 */
+}
+#logsList {
+    padding: 8px 10px 12px 10px !important; /* 缩小列表容器的左右内边距 */
+    scrollbar-width: thin; /* 让滚动条变细，不占太多空间 */
+}
+/* 稍微减少 summary 的内边距，让文字更靠左 */
+.logs-item summary {
+    padding: 10px 12px !important;
+}
+
+/* 暗黑模式弹窗 */
+html[data-theme="dark"] .support-modal-content {
+    background: #1c2128 !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+}
+html[data-theme="dark"] .support-modal-content div[style*="color: #1c1c1e"] { color: #e6edf3 !important; }
+html[data-theme="dark"] .support-modal-content div[style*="color: #6b7280"] { color: #8b949e !important; }
+html[data-theme="dark"] #closeSupportModal {
+    background: rgba(255,255,255,0.08) !important;
+    border-color: rgba(255,255,255,0.1) !important;
+    color: #e6edf3 !important;
+}
+
+/* --- Support 按钮与毛玻璃弹窗 --- */
+.support-btn {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.support-btn:hover {
+    background: rgba(255,255,255,0.9) !important;
+    transform: scale(1.05) translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+    border-color: rgba(0,0,0,0.15) !important;
+}
+html[data-theme="dark"] .support-btn {
+    background: rgba(255,255,255,0.05) !important;
+    border-color: rgba(255,255,255,0.1) !important;
+    color: #e6edf3 !important;
+}
+html[data-theme="dark"] .support-btn:hover {
+    background: rgba(255,255,255,0.1) !important;
+}
+
+/* 弹窗遮罩 */
+.support-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.3); backdrop-filter: blur(4px);
+    z-index: 9999; display: flex; justify-content: center; align-items: center;
+    opacity: 0; pointer-events: none; transition: all 0.3s ease;
+}
+.support-modal-overlay.active {
+    opacity: 1; pointer-events: auto;
+}
+
+/* 弹窗主体：毛玻璃特效 */
+.support-modal-content {
+    width: 80%; max-width: 280px; padding: 24px; border-radius: 20px;
+    text-align: center; transform: translateY(20px) scale(0.95); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* 核心毛玻璃代码 */
+    background: rgba(255, 255, 255, 0.65) !important;
+    backdrop-filter: blur(16px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1) !important;
+}
+.support-modal-overlay.active .support-modal-content {
+    transform: translateY(0) scale(1);
+}
+
+/* 暗黑模式弹窗毛玻璃 */
+html[data-theme="dark"] .support-modal-content {
+    background: rgba(30, 35, 45, 0.65) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+}
+html[data-theme="dark"] .support-modal-content div[style*="color: #1c1c1e"] { color: #e6edf3 !important; }
+html[data-theme="dark"] .support-modal-content div[style*="color: #6b7280"] { color: #8b949e !important; }
+
+/* 弹窗内的按钮动效 */
+.support-modal-content button, 
+.support-modal-content a {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.support-modal-content button:hover, 
+.support-modal-content a:hover {
+    transform: scale(1.05) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+}
+.support-modal-content a:hover {
+    box-shadow: 0 4px 12px rgba(59,130,246,0.4) !important;
+    filter: brightness(1.1);
+}
+html[data-theme="dark"] #closeSupportModal {
+    background: rgba(255,255,255,0.08) !important;
+    border-color: rgba(255,255,255,0.1) !important;
+    color: #e6edf3 !important;
+}
+
+/* 恢复卡片间距 */
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.5) !important;
+    border: 1px solid rgba(0, 0, 0, 0.04) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    overflow: hidden; /* 保证展开内容不溢出圆角 */
+}
+.logs-item:last-child {
+    margin-bottom: 0 !important;
+}
+.logs-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    outline: none;
+    list-style: none;
+    cursor: pointer;
+}
+.logs-summary::-webkit-details-marker { display: none; }
+.logs-domain { color: #1c1c1e; }
+.logs-type { color: #6b7280; }
+.logs-badge {
+    font-size: 12px;
+    font-weight: bold;
+    color: #3b82f6;
+    background: rgba(59,130,246,0.1);
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+.logs-time { font-size: 11px; color: #9ca3af; }
+
+/* 展开区域：解决背景穿透与重叠 */
+.logs-details-content {
+    padding: 10px 16px;
+    background: rgba(0, 0, 0, 0.02); /* 展开底色与头部区分 */
+    border-top: 1px solid rgba(0,0,0,0.05);
+    /* 移除 max-height 让其自然撑开 */
+}
+
+/* 暗黑模式适配 */
+html[data-theme="dark"] .logs-item {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+}
+html[data-theme="dark"] .logs-domain { color: #e6edf3; }
+html[data-theme="dark"] .logs-type { color: #8b949e; }
+html[data-theme="dark"] .logs-details-content {
+    background: rgba(0, 0, 0, 0.2);
+    border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+#logsList {
+    padding: 4px 16px 12px 16px !important;
+}
+
+/* 1. 锁死弹窗高度，让列表区域自己滚动 */
+html, body {
+    height: 100% !important;
+    overflow: hidden !important;
+    margin: 0; padding: 0;
+}
+.app {
+    height: 100% !important;
+    padding-bottom: 60px !important; /* 给底部导航留出空间 */
+    box-sizing: border-box;
+}
+#logsView {
+    height: 100% !important;
+    display: flex;
+    flex-direction: column;
+}
+#logsView > .glass {
+    margin: 10px 12px !important; 
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* 关键：内部滚动，不撑破大卡片 */
+}
+#logsList {
+    flex: 1;
+    overflow-y: auto !important;
+    padding: 4px 12px 16px 12px !important; /* 缩小左右 padding */
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* 使用 gap 替代 margin，间距更统一 */
+}
+
+/* 2. 列表项靠左对齐，去掉多余的 margin */
+.logs-item {
+    margin-bottom: 0 !important; 
+    padding: 0 !important;
+}
+
+/* 3. 去除容器内的双重内边距 */
+.logs-summary {
+    padding: 12px 14px !important;
+}
+
+/* --- Today's Block Details 终极重构 --- */
+/* 1. 容器高度锁死，清除左侧层层留白 */
+html, body {
+    height: 100% !important;
+    overflow: hidden !important;
+    margin: 0; padding: 0;
+}
+#logsView {
+    height: 100% !important;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 60px !important; /* 让出底部导航栏 */
+    box-sizing: border-box;
+}
+#logsView > .glass {
+    margin: 0 !important; /* 去掉外层卡片间距 */
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#logsView > .glass > .sub-view-nav {
+    margin: 10px 12px 0 12px;
+    border-radius: 12px 12px 0 0;
+    background: rgba(255,255,255,0.5);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    flex-shrink: 0;
+}
+html[data-theme="dark"] #logsView > .glass > .sub-view-nav {
+    background: rgba(30, 35, 45, 0.8);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+#logsList {
+    flex: 1;
+    overflow-y: auto !important;
+    padding: 8px 12px 16px 12px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* 2. 列表项卡片 */
+.logs-item {
+    display: block;
+    background: rgba(255, 255, 255, 0.5) !important;
+    border: 1px solid rgba(0, 0, 0, 0.04) !important;
+    border-radius: 12px !important;
+    /* 绝对不要用 overflow: hidden，否则会切断展开内容 */
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+html[data-theme="dark"] .logs-item {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+/* 3. Summary 层级 (防重叠核心) */
+.logs-summary {
+    display: block !important; /* 强制为 block 避免 Chrome 渲染 bug */
+    padding: 12px 14px;
+    cursor: pointer;
+    outline: none;
+    list-style: none;
+}
+.logs-summary::-webkit-details-marker { display: none; }
+.logs-summary-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.logs-domain { font-weight: 600; font-size: 13px; color: #1c1c1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logs-type { font-size: 11px; color: #6b7280; margin-top: 2px; }
+.logs-badge { font-size: 12px; font-weight: bold; color: #3b82f6; background: rgba(59,130,246,0.1); padding: 2px 8px; border-radius: 12px; }
+.logs-time { font-size: 11px; color: #9ca3af; margin-left: 8px; }
+html[data-theme="dark"] .logs-domain { color: #e6edf3; }
+html[data-theme="dark"] .logs-type { color: #8b949e; }
+
+/* 4. 展开的内容 */
+.logs-details-content {
+    padding: 8px 14px 12px 14px;
+    border-top: 1px solid rgba(0,0,0,0.05);
+    background: rgba(0,0,0,0.01);
+    border-radius: 0 0 12px 12px;
+}
+html[data-theme="dark"] .logs-details-content {
+    background: rgba(0,0,0,0.2);
+    border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+/* 5. URL 行样式优化（截断不换行） */
+.logs-url-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 11px;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+.logs-url-row:last-child {
+    border-bottom: none;
+}
+.logs-url-text {
+    flex: 1;
+    color: #6b7280;
+    font-family: monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 10px;
+}
+.logs-url-time {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: #9ca3af;
+}
+html[data-theme="dark"] .logs-url-text { color: #8b949e; }

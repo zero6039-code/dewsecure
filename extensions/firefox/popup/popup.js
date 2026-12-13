@@ -1,4 +1,8 @@
 
+import { updateStats as _updateStats } from './views.js';
+import { updateSiteInfo, updateUserUI, renderTodayLogs, renderTotalStats, renderSavings } from './modules/ui-render.js';
+import { bindMiscEvents } from './modules/events.js';
+
 let renderTimeout = null;
 let isSyncing = false;
 window._deviceLimitReached = false;

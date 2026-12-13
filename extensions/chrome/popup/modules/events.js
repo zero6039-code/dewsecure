@@ -1,5 +1,3 @@
-import { getCurrentUser } from '../../src/authManager.js';
-import { renderLoggedInView } from '../account-ui.js';
 import { updateSiteInfo, updateUserUI, renderTodayLogs, renderTotalStats, renderSavings } from './ui-render.js';
 import { updateSiteSwitch, switchView } from '../views.js';
 
@@ -22,6 +20,24 @@ function showGlassToast(message) {
 }
 
 export function bindMiscEvents() {
+
+    // Support 弹窗逻辑
+    const supportBtn = document.getElementById('supportBtn');
+    const supportModal = document.getElementById('supportModal');
+    const closeSupportModal = document.getElementById('closeSupportModal');
+
+    if (supportBtn && supportModal) {
+        supportBtn.addEventListener('click', () => {
+            supportModal.classList.add('active');
+        });
+        closeSupportModal.addEventListener('click', () => {
+            supportModal.classList.remove('active');
+        });
+        supportModal.addEventListener('click', (e) => {
+            if (e.target === supportModal) supportModal.classList.remove('active');
+        });
+    }
+
 
     // ==========================================
     // 🛡️ 白名单渲染与交互逻辑（极致修复版）
@@ -129,13 +145,8 @@ export function bindMiscEvents() {
 
     // 监听语言切换事件
     document.addEventListener('LANG_CHANGED', async () => {
-        const currentUser = await getCurrentUser();
-        updateUserUI(currentUser);
+        updateUserUI(null);
         await updateSiteInfo();
-        const authModal = document.getElementById('authModal');
-        if (authModal && !authModal.classList.contains('hidden')) {
-            if (currentUser) renderLoggedInView(currentUser);
-        }
     });
 
     // 设置开关绑定逻辑
@@ -224,29 +235,6 @@ export function bindMiscEvents() {
                 updateSiteInfo();
             }
         });
-    });
-
-    // 登录相关
-    document.getElementById('loginBtn')?.addEventListener('click', async () => {
-        document.getElementById('authModal').classList.remove('hidden');
-        const user = await getCurrentUser();
-        if (user) {
-            document.getElementById('authModal').querySelectorAll('.auth-step').forEach(el => {
-                el.classList.toggle('hidden', el.dataset.step !== 'logged-in');
-            });
-            renderLoggedInView(user);
-        } else {
-            document.getElementById('authModal').querySelectorAll('.auth-step').forEach(el => {
-                el.classList.toggle('hidden', el.dataset.step !== 'email');
-            });
-        }
-    });
-
-    document.getElementById('modalClose')?.addEventListener('click', () => {
-        document.getElementById('authModal').classList.add('hidden');
-    });
-    document.getElementById('authModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'authModal') e.target.classList.add('hidden');
     });
 
     // 防刷上报

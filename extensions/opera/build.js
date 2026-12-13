@@ -17,6 +17,8 @@ function syncFromChrome() {
     if (fs.existsSync('dist')) fs.rmSync('dist', { recursive: true, force: true });
     
     const filterFn = (src) => !src.endsWith('.bak') && !src.includes('.bak.');
+    if (fs.existsSync('src')) fs.rmSync('src', { recursive: true, force: true });
+    if (fs.existsSync('popup')) fs.rmSync('popup', { recursive: true, force: true });
     if (fs.existsSync('../chrome/src')) fs.cpSync('../chrome/src', 'src', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/popup')) fs.cpSync('../chrome/popup', 'popup', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/rules')) fs.cpSync('../chrome/rules', 'rules', { recursive: true, force: true, filter: filterFn });

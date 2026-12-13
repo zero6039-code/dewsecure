@@ -9,22 +9,6 @@ const SB_KEY = 'sb_publishable_xiiA-yt_jRKkzRdkYkoWJA_CVZjNjq8';
 export async function handleGetSettings() {
     let sGet = await getSettings();
     sGet = await cleanExpiredTempWhitelist(sGet);
-    const { dewsecure_user: user } = await chrome.storage.local.get('dewsecure_user');
-    if (user && user.token) {
-        try {
-            const res = await fetch(`${SB_URL}/rest/v1/user_whitelists?select=domain`, { headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${user.token}` } });
-            if (res.ok) {
-                const data = await res.json();
-                const cloudDomains = data.map(item => item.domain);
-                sGet.whitelist = [...new Set([...(sGet.whitelist || []), ...cloudDomains])];
-                await chrome.storage.local.set({ [SETTINGS_KEY]: sGet });
-                const localOnly = (sGet.whitelist || []).filter(d => !cloudDomains.includes(d));
-                for (const d of localOnly) {
-                    fetch(`${SB_URL}/rest/v1/user_whitelists`, { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }, body: JSON.stringify({ domain: d }) }).catch(e => console.warn(e));
-                }
-            }
-        } catch(e) {}
-    }
     const { preferred_lang } = await chrome.storage.local.get('preferred_lang');
     let lang = preferred_lang || 'en';
     if (lang === 'zh_CN' || lang === 'zh-CN') lang = 'zh';
