@@ -33,30 +33,7 @@ jobs:
       - name: Sign Phish Model Meta
         env:
           ED25519_PRIVATE_KEY: ${{ secrets.ED25519_MODEL_KEY }}
-        run: |
-          python - << 'PY'
-import os, json, hashlib, base64
-from nacl.signing import SigningKey
-
-sk = SigningKey(bytes.fromhex(os.environ['ED25519_PRIVATE_KEY']))
-model_path = 'extensions/chrome/src/phishscout_local.json'
-meta_path = 'extensions/chrome/src/background/phish_model_meta.json'
-
-with open(model_path, 'rb') as f:
-    data = f.read()
-sha256 = hashlib.sha256(data).hexdigest()
-
-with open(model_path, 'r') as f:
-    v = json.load(f).get('trainedAt', '104.20261209.0')
-
-msg = f'{v}:{sha256}'.encode()
-sig = base64.b64encode(sk.sign(msg).signature).decode()
-
-meta = {'trainedAt': v, 'sha256': sha256, 'signature': sig}
-with open(meta_path, 'w') as f:
-    json.dump(meta, f, indent=2)
-print("✅ 签名完成！")
-PY
+        run: python models/training/sign_phish_meta.py
 
       - name: Install latest rclone and upload to R2 canary
         env:
@@ -78,7 +55,7 @@ PY
           export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
           export RCLONE_CONFIG_R2_ENDPOINT=$R2_ENDPOINT
 
-          # 为了防止 R2 Object Lock 阻挡，先删除旧文件（|| true 防止文件不存在时报错）
+          # 为了防止 R2 Object Lock 阻挡，先删除旧文件
           rclone deletefile r2:$R2_BUCKET/canary/phishscout_local.json || true
           rclone deletefile r2:$R2_BUCKET/canary/phish_model_meta.json || true
 
@@ -95,3 +72,4 @@ PY
           branch: auto-update-phish-model
           add-paths: |
             extensions/chrome/src/phishscout_local.json
+            extensions/chrome/src/background/phish_model_meta.json
