@@ -23,7 +23,7 @@
     "aws4fetch": "^1.0.20",
     "onnxruntime-web": "^1.19.0",
     "puppeteer-core": "^25.18.1",
-    "tldts": "^7.4.19",
+    "tldts": "^7.6.6",
     "zxing-wasm": "^3.1.6"
   }
 }
