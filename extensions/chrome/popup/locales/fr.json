@@ -47,7 +47,7 @@
   "feat_dnr_desc": "Bloque les domaines malveillants connus, les pubs et les traqueurs",
   "feat_header": "Fonctionnalités de protection",
   "feat_intel": "Renseignement sur les menaces",
-  "feat_intel_desc": "Bloque dynamiquement les domaines d'hameçonnage émergents (PRO)",
+  "feat_intel_desc": "Bloque dynamiquement les domaines d'hameçonnage émergents",
   "feat_phishing": "Détection de phishing par IA",
   "feat_phishing_desc": "Identifie les pages malveillantes et de phishing",
   "feat_placeholder": "Masquer les espaces publicitaires",

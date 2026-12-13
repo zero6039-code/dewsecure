@@ -47,7 +47,7 @@
   "feat_dnr_desc": "Blockiert bekannte bösartige Domains, Werbung und Tracker",
   "feat_header": "Schutzfunktionen",
   "feat_intel": "Cloud-Threat-Intelligence",
-  "feat_intel_desc": "Blockiert dynamisch neu aufgetauchte Phishing-Domains (PRO)",
+  "feat_intel_desc": "Blockiert dynamisch neu aufgetauchte Phishing-Domains",
   "feat_phishing": "KI-Phishing-Erkennung",
   "feat_phishing_desc": "Identifiziert bösartige Seiten und Phishing-Seiten",
   "feat_placeholder": "Anzeigen-Platzhalter ausblenden",

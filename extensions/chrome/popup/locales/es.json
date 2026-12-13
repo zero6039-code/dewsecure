@@ -47,7 +47,7 @@
   "feat_dnr_desc": "Bloquea dominios maliciosos conocidos, anuncios y rastreadores",
   "feat_header": "Funciones de protección",
   "feat_intel": "Inteligencia de Amenazas",
-  "feat_intel_desc": "Bloquea dinámicamente dominios de phishing recién surgidos (PRO)",
+  "feat_intel_desc": "Bloquea dinámicamente dominios de phishing recién surgidos",
   "feat_phishing": "Detección de phishing por IA",
   "feat_phishing_desc": "Identifica páginas maliciosas y de phishing",
   "feat_placeholder": "Ocultar marcadores de anuncios",

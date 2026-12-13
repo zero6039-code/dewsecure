@@ -47,7 +47,7 @@
   "feat_dnr_desc": "既知の悪意のあるドメイン、広告、トラッカーをブロック",
   "feat_header": "保護機能",
   "feat_intel": "クラウド脅威インテリジェンス",
-  "feat_intel_desc": "最新のフィッシングドメインを動的にブロック (PRO)",
+  "feat_intel_desc": "最新のフィッシングドメインを動的にブロック",
   "feat_phishing": "AIフィッシング検出",
   "feat_phishing_desc": "悪意のあるページやフィッシングページを識別",
   "feat_placeholder": "広告のプレースホルダーを非表示",

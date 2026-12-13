@@ -182,42 +182,12 @@ export async function updateUserUI(user) {
 
     const upgradeBtn = document.getElementById('upgradeBtn');
     const upgradeText = document.querySelector('.btn-upgrade-text');
-    const isPremium = user?.tier === 'pro' || user?.tier === 'family' || user?.tier === 'premium' || user?.tier === 'trial';
+    
 
-    // 🌟 核心修复：统一处理所有 PRO 开关的状态（Free 禁用/变灰，PRO 启用/恢复状态）
-    const proSwitchConfig = {
-        'phishingToggle': { key: 'phishingEnabled', default: true },
-        'intelToggle': { key: 'intelEnabled', default: true },
-        'aiFourToggle': { key: 'aiFourEnabled', default: true }
-    };
+        
 
     const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
     const s = settings || {};
-
-    Object.entries(proSwitchConfig).forEach(([id, config]) => {
-        const switchEl = document.getElementById(id);
-        if (!switchEl) return;
-        
-        const container = switchEl.closest('.feature-row') || switchEl.closest('label') || switchEl.parentElement;
-        
-        if (!isPremium) {
-            switchEl.checked = false;
-            switchEl.disabled = true; // 🔒 F3 确保免费用户强制关闭
-            if (container) {
-                container.style.opacity = '0.4';
-                container.style.pointerEvents = 'none';
-            }
-        } else {
-            switchEl.disabled = false;
-            if (container) {
-                container.style.opacity = '1';
-                container.style.pointerEvents = 'auto';
-            }
-            // 🌟 移除所有强制覆盖逻辑。尊重用户本地存储的状态
-            const savedVal = s[config.key];
-            switchEl.checked = savedVal !== false;
-        }
-    });
 
     // 🌟 如果用户是 PRO，通知后台立刻拉取情报
     if (isPremium) {

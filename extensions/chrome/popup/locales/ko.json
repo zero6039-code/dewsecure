@@ -47,7 +47,7 @@
   "feat_dnr_desc": "알려진 악성 도메인, 광고 및 추적기 차단",
   "feat_header": "보호 기능",
   "feat_intel": "클라우드 위협 인텔리전스",
-  "feat_intel_desc": "최신 피싱 도메인을 동적으로 차단 (PRO)",
+  "feat_intel_desc": "최신 피싱 도메인을 동적으로 차단",
   "feat_phishing": "AI 피싱 탐지",
   "feat_phishing_desc": "악성 및 피싱 페이지 식별",
   "feat_placeholder": "광고 자리 표시자 숨기기",
