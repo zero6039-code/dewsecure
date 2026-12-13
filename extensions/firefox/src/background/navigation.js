@@ -140,8 +140,8 @@ export function initNavigation() {
 
                 // 🚀 P-3 优化：直接使用内存缓存的用户状态
                 const user = cachedUser;
-                const isPro = user && ['pro', 'trial', 'family', 'premium'].includes(user.tier);
-                if (!isPro || s.phishingEnabled !== true) return;
+                
+                if (s.phishingEnabled !== true) return;
 
                 // 🔒 冷启动 fail-safe：模型未就绪时仍跑启发式，避免 fail-open
                 const modelReadyNow = !!phishModel;

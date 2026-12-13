@@ -87,11 +87,11 @@ const MAX_INTEL_RULES = (chrome.declarativeNetRequest && chrome.declarativeNetRe
 
 async function applyRulesToDNR() {
     const user = await getCurrentUser();
-    const isPro = user && user.tier !== 'free';
+    
     const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
     const isEnabled = settings?.intelEnabled !== false;
 
-    if (!isPro || !isEnabled) {
+    if (!isEnabled) {
         await syncRules(RANGE.intel, []);
         return;
     }
@@ -109,11 +109,11 @@ async function applyRulesToDNR() {
 export async function updateThreatIntel() {
     try {
         const user = await getCurrentUser();
-        const isPro = user && user.tier !== 'free';
+        
         const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
         const isEnabled = settings?.intelEnabled !== false;
 
-        if (!isPro || !isEnabled) {
+        if (!isEnabled) {
             await applyRulesToDNR();
             return;
         }

@@ -1,19 +1,18 @@
 // ==========================================
 // 🧠 PhishScout AI 模型下载与热更新管理器
-// 支持 R2 + Worker 鉴权动态拉取，与本地回退兜底
 // ==========================================
 
 import { validateTreeModel } from '../treeEval.js';
 import { due } from './alarmHelper.js';
 import * as ed from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha512';
+import { getDeviceToken } from '../anonymousDevice.js'; // 🌟 引入匿名设备凭证
 
-// 🔒 必须注入 SHA-512 引擎
 ed.etc.sha512Sync = (...m) => sha512(ed.etc.concatBytes(...m));
 
-// 🔒 复用与 modelManager.js 相同的 Ed25519 公钥
-const ED25519_PUBLIC_KEY_HEX = '259eab8b493845eb78e345a139584c6812272d7183c7da29f774dea2d443fe77';
-const WORKER_URL = 'https://api.dewsecure.com/v1/model/phishscout';
+const ED25519_PUBLIC_KEY_HEX = '7b4313716d43e3de7e94e7a6a73a84e88189b56ae6b1c2ff09c31778c286bc64';
+// 🌟 改为统一的受控下载端点
+const WORKER_URL = 'https://api.dewsecure.com/api/download-model?type=phish'
 
 export async function checkAndUpdatePhishModel({ force = false } = {}) {
     try {
@@ -22,24 +21,35 @@ export async function checkAndUpdatePhishModel({ force = false } = {}) {
             return false;
         }
 
-        const { dewsecure_user, phish_model_etag } = await chrome.storage.local.get([
-            'dewsecure_user', 'phish_model_etag'
-        ]);
+        const { phish_model_etag } = await chrome.storage.local.get(['phish_model_etag']);
 
-        if (!dewsecure_user || !dewsecure_user.token) {
-            console.log('⚠️ [AI] 用户未登录，使用内置基础模型。');
+        let deviceToken;
+        try {
+            deviceToken = await getDeviceToken();
+        } catch (e) {
+            console.log('⚠️ [AI] 匿名设备注册失败，使用内置基础模型。', e.message);
             return false;
         }
 
         console.log('📡 [AI] 正在检查模型更新...');
         const headers = {
-            'Authorization': `Bearer ${dewsecure_user.token}`,
-            'X-Device-Id': dewsecure_user.deviceId || 'unknown'
+            'X-Device-Token': deviceToken // 🌟 使用匿名凭证
         };
 
         if (phish_model_etag) headers['If-None-Match'] = phish_model_etag;
 
-        const res = await fetch(WORKER_URL, { method: 'GET', headers, cache: 'no-cache' });
+        const doFetch = () => fetch(WORKER_URL, { method: 'GET', headers, cache: 'no-cache' });
+        
+        let res = await doFetch();
+        
+        // 🌟 Token 过期处理
+        if (res.status === 401) {
+            try {
+                deviceToken = await getDeviceToken(true);
+                headers['X-Device-Token'] = deviceToken;
+                res = await doFetch();
+            } catch(e) {}
+        }
 
         if (res.status === 304) {
             console.log('✅ [AI] 模型未更新（304），跳过解析。');
@@ -102,6 +112,13 @@ export async function checkAndUpdatePhishModel({ force = false } = {}) {
 export async function getPhishModelData() {
     const { phishscout_model_data } = await chrome.storage.local.get('phishscout_model_data');
     if (phishscout_model_data) return phishscout_model_data;
-    const module = await import('../phishscout_local.json');
-    return module.default || module;
+    
+    // 🌟 建议：如果你不想让模型随安装包分发，这里的 import 可以删掉，直接返回 null 触发默认拦截逻辑。
+    try {
+        const module = null;
+        return module.default || module;
+    } catch (e) {
+        console.warn('⚠️ [AI] 无本地缓存模型，且未打包内置模型。');
+        return null;
+    }
 }
