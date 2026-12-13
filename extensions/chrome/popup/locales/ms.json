@@ -47,7 +47,7 @@
   "feat_dnr_desc": "Menyekat domain berniat jahat, iklan & penjejak",
   "feat_header": "Ciri Perlindungan",
   "feat_intel": "Perisikan Ancaman Awan",
-  "feat_intel_desc": "Menyekat domain pancingan yang baru muncul secara dinamik (PRO)",
+  "feat_intel_desc": "Menyekat domain pancingan yang baru muncul secara dinamik",
   "feat_phishing": "Pengesanan Phishing AI",
   "feat_phishing_desc": "Mengenal pasti halaman berniat jahat dan phishing",
   "feat_placeholder": "Sembunyikan Pemegang Tempat Iklan",

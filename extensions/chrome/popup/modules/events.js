@@ -147,26 +147,12 @@ export function bindMiscEvents() {
         'socialToggle': 'blockSocialTrackers'
     };
 
-    const PRO_ONLY_TOGGLES = ['phishingEnabled', 'intelEnabled', 'aiFourEnabled', 'blockSocialTrackers'];
+    
 
     Object.keys(toggleIdMap).forEach(id => {
         document.getElementById(id)?.addEventListener('change', async (e) => {
             const settingKey = toggleIdMap[id];
             const isChecked = e.target.checked;
-
-            if (PRO_ONLY_TOGGLES.includes(settingKey)) {
-                const user = await getCurrentUser();
-                
-                if (false) {
-                    e.target.checked = false;
-                    if (window.showUpgradeModal) {
-                        window.showUpgradeModal();
-                    } else {
-                        document.getElementById('upgradeBtn')?.click();
-                    }
-                    return;
-                }
-            }
 
             const { dewsecure_settings: s } = await chrome.storage.local.get('dewsecure_settings');
             const newSettings = s || {};

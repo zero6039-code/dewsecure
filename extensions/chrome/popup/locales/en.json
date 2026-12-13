@@ -47,7 +47,7 @@
   "feat_dnr_desc": "Blocks known malicious domains, ads & trackers",
   "feat_header": "Protection Features",
   "feat_intel": "Real-time Threat Intel",
-  "feat_intel_desc": "Dynamically blocks newly emerged phishing domains (PRO)",
+  "feat_intel_desc": "Dynamically blocks newly emerged phishing domains",
   "feat_phishing": "AI Phishing Detection",
   "feat_phishing_desc": "Identifies malicious and phishing pages",
   "feat_placeholder": "Hide Ad Placeholders",
