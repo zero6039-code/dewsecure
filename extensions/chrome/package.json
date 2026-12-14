@@ -8,12 +8,14 @@
     "build": "node build.js",
     "dev": "node build.js --watch",
     "test": "echo \"No tests yet\" && exit 0",
-    "update-rules": "node scripts/convert-rules.js"
+    "update-rules": "node scripts/convert-rules.js",
+    "test:byok": "node --test tests/byok/*.test.mjs"
   },
   "devDependencies": {
     "chokidar": "^3.6.0",
     "esbuild": "^0.24.0",
-    "javascript-obfuscator": "^5.9.0"
+    "javascript-obfuscator": "^5.9.0",
+    "jsdom": "^31.3.0"
   },
   "dependencies": {
     "@adguard/dnr-converter": "^2.0.0",

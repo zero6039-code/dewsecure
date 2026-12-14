@@ -7,6 +7,7 @@ import { handleMessage } from './messageHandler.js';
 import { forceDownloadUrls } from './state.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
+import { handleByokMessage } from './byok/background.js';
 
 const MESSAGE_POLICY = {
     'THIRD_PARTY_HOSTS': ['contentScript', 'extensionPage'],
@@ -25,7 +26,13 @@ const MESSAGE_POLICY = {
     'UPDATE_SETTING_KEY': ['extensionPage'],
     'UPDATE_SETTINGS': ['extensionPage'],
     'ADD_WHITELIST': ['extensionPage'],
-    'REMOVE_WHITELIST': ['extensionPage']
+    'REMOVE_WHITELIST': ['extensionPage'],
+    // 🎯 BYOK 消息白名单
+    'BYOK_ANALYZE': ['contentScript', 'extensionPage'],
+    'BYOK_SAVE': ['contentScript', 'extensionPage'],
+    'BYOK_USAGE': ['contentScript', 'extensionPage'],
+    'BYOK_GET_CONSENT': ['contentScript', 'extensionPage'],
+    'BYOK_SET_CONSENT': ['contentScript', 'extensionPage']
 };
 
 function isExtensionPage(sender) {
@@ -148,6 +155,17 @@ export function initMessaging() {
                     sendResponse({ ok: false, error: 'Invalid download token' });
                 }
                 return false;
+
+            // --- BYOK 处理 ---
+            case 'BYOK_ANALYZE':
+            case 'BYOK_SAVE':
+            case 'BYOK_USAGE':
+            case 'BYOK_GET_CONSENT':
+            case 'BYOK_SET_CONSENT':
+                handleByokMessage(message, sender).then(sendResponse).catch((e) => {
+                    sendResponse({ ok: false, error: e.message || String(e) });
+                });
+                return true;
 
             // --- 3. 其余核心业务全部交由 handleMessage 处理 ---
             default:

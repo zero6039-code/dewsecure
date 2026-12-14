@@ -13,8 +13,8 @@
     "downloads",
     "notifications",
     "scripting",
-    
-    "webRequest"
+    "webRequest",
+    "contextMenus"
   ],
   "host_permissions": [
     "<all_urls>"
