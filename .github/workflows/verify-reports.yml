@@ -16,10 +16,10 @@ jobs:
       - name: Fetch new reports
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           curl -fsS -X GET "$SUPABASE_URL/rest/v1/feedback_reports?status=eq.new&order=created_at.asc&limit=40" \
-            -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" > reports.json
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" > reports.json
           echo "Fetched $(jq length reports.json) reports"
       - uses: actions/upload-artifact@v4
         with: { name: reports, path: reports.json }
@@ -155,11 +155,11 @@ jobs:
       - name: Write back to Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
+          const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
           const items = JSON.parse(fs.readFileSync('verify_result.json', 'utf8'));
           (async () => {
             for (const item of items) {
