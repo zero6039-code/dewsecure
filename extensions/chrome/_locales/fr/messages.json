@@ -28,5 +28,17 @@
   },
   "ui_btn_report": {
     "message": "Confirmer le rapport"
+  },
+  "msg_submit_success": {
+    "message": "Rapport soumis avec succès. Merci !"
+  },
+  "msg_submit_fail": {
+    "message": "Échec de l'envoi : "
+  },
+  "msg_submit_frequent": {
+    "message": "Trop fréquent ! Veuillez patienter une minute."
+  },
+  "msg_duplicate": {
+    "message": "Vous avez déjà signalé ce site aujourd'hui."
   }
 }

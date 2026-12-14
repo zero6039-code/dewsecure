@@ -1,5 +1,5 @@
 import { snapshotElement } from './elementContext.js';
-import { showPanel, removePanel } from './ui.js';
+import { showPanel, removePanel, showToast } from './ui.js';
 import { verifyHideRules } from './verify.js';
 
 let initialized = false;
@@ -36,15 +36,76 @@ async function handleAnalyze(el, mode, sendResponse) {
       const now = Date.now();
       const lastReport = parseInt(localStorage.getItem('dew_last_report_time') || '0', 10);
       if (now - lastReport < 60000) {
-        alert('Too frequent! Please wait a minute before submitting again.');
+        showToast(chrome.i18n.getMessage('msg_submit_frequent') || 'Too frequent! Please wait a minute.');
         return;
       }
-      localStorage.setItem('dew_last_report_time', now.toString());
+      
+      const type = mode === 'missing' ? 'missed' : 'false_block';
+      let report_shape = {};
+      if (type === 'missed') {
+         const t = snap.target || {};
+         let selector = t.tag || 'div';
+         let hasDistinct = false;
+         
+         if (t.attrs && t.attrs.id) {
+             selector += '#' + t.attrs.id;
+             hasDistinct = true;
+         } else if (t.classes && t.classes.length > 0) {
+             selector += '.' + t.classes[0];
+             hasDistinct = true;
+         }
+         
+         const broad = ['html','body','*','head','img','video','iframe','a','div','span','picture','script','p','h1','h2','h3','ul','li'];
+         if (!hasDistinct || broad.includes(selector.toLowerCase())) {
+             let parentAdded = false;
+             if (snap.ancestors && snap.ancestors.length > 0) {
+                 for (const p of snap.ancestors) {
+                     let pSel = p.tag || 'div';
+                     if (p.attrs && p.attrs.id) pSel += '#' + p.attrs.id;
+                     else if (p.classes && p.classes.length > 0) pSel += '.' + p.classes[0];
+                     
+                     if (!broad.includes(pSel.toLowerCase())) {
+                         selector = pSel + ' ' + selector;
+                         parentAdded = true;
+                         break;
+                     }
+                 }
+             }
+             if (!parentAdded) {
+                 selector += '[data-dew-reported="true"]';
+             }
+         }
+         report_shape = { rules: [{ type: 'hide', selector }] };
+      } else {
+         report_shape = { symptoms: ['missing_content'] };
+      }
 
-      // TODO: 接入真实后端 API
-      console.log('已触发上报通道，携带快照:', snap);
-      removePanel();
-      alert('取证数据已捕获 (等待接入上报接口)');
+      const payload = {
+        v: 2,
+        userConfirmed: true,
+        domain: window.location.hostname,
+        type,
+        report_shape
+      };
+
+      // 改为发给后台去发送请求，规避页面 CSP 拦截
+      chrome.runtime.sendMessage({ type: 'BYOK_SAVE', payload }, (res) => {
+         if (chrome.runtime.lastError) {
+             alert('后台通信失败: ' + chrome.runtime.lastError.message);
+             return;
+         }
+         if (res && res.ok) {
+             localStorage.setItem('dew_last_report_time', now.toString());
+             removePanel();
+             showToast(chrome.i18n.getMessage('msg_submit_success') || 'Report submitted successfully. Thank you!');
+         } else {
+             if (res?.error === 'duplicate') {
+                 showToast(chrome.i18n.getMessage('msg_duplicate') || 'Already reported today.');
+             } else {
+                 showToast((chrome.i18n.getMessage('msg_submit_fail') || 'Submit failed: ') + (res?.error || 'Unknown error'));
+             }
+         }
+      });
     }
   });
   

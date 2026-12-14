@@ -28,5 +28,17 @@
   },
   "ui_btn_report": {
     "message": "Confirm Report"
+  },
+  "msg_submit_success": {
+    "message": "Report submitted successfully. Thank you!"
+  },
+  "msg_submit_fail": {
+    "message": "Submit failed: "
+  },
+  "msg_submit_frequent": {
+    "message": "Too frequent! Please wait a minute."
+  },
+  "msg_duplicate": {
+    "message": "You have already reported this site today."
   }
 }

@@ -41,44 +41,7 @@ jobs:
           npm i playwright --no-save
           npx playwright install chromium --with-deps
       - name: Deterministic Verification
-        run: |
-          cat << 'JS' > verify.mjs
-          import fs from 'fs';
-          import { chromium } from 'playwright';
-          const reports = JSON.parse(fs.readFileSync('reports.json', 'utf8'));
-          const browser = await chromium.launch({ headless: true });
-          const out = [];
-          for (const r of reports) {
-            const shape = typeof r.report_shape === 'string' ? JSON.parse(r.report_shape) : (r.report_shape || {});
-            const rules = Array.isArray(shape.rules) ? shape.rules : [];
-            let verdict = 'needs_review', evidence = '';
-            if (r.type === 'missed') {
-              const hideRules = rules.filter(x => x.type === 'hide' && x.selector);
-              if (hideRules.length) {
-                const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
-                const page = await ctx.newPage();
-                try {
-                  try { await page.goto('https://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
-                  catch { await page.goto('http://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
-                  let total = 0;
-                  for (const h of hideRules) total += await page.locator(h.selector).count().catch(() => 0);
-                  if (total > 0) { verdict = 'plausible'; evidence = `matched ${total} elements`; }
-                  else { verdict = 'unverifiable'; evidence = 'selector matched 0'; }
-                } catch (e) {
-                  verdict = 'unverifiable'; evidence = 'playwright: ' + String(e.message || e);
-                } finally { await ctx.close(); }
-              } else {
-                verdict = 'plausible'; evidence = 'non-hide rule schema valid';
-              }
-            } else if (r.type === 'false_block') {
-              verdict = 'needs_review'; evidence = 'false_block manual review';
-            }
-            out.push({ id: r.id, domain: r.domain, type: r.type, verdict, evidence, rules });
-          }
-          await browser.close();
-          fs.writeFileSync('verify_result.json', JSON.stringify(out, null, 2));
-          JS
-          node verify.mjs
+        run: node .github/scripts/verify.mjs
       - uses: actions/upload-artifact@v4
         with: { name: verify_result, path: verify_result.json }
 
@@ -116,16 +79,33 @@ jobs:
           const fs = require('fs');
           const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
           const items = JSON.parse(fs.readFileSync('verify_result.json', 'utf8'));
+          
+          let triageData = {};
+          try {
+            const rawTriage = JSON.parse(fs.readFileSync('triage_result.json', 'utf8'));
+            if (rawTriage && rawTriage.content) {
+              // 提取 JSON 块
+              const jsonStr = rawTriage.content.match(/\{[\s\S]*\}/)?.[0];
+              if (jsonStr) triageData = JSON.parse(jsonStr);
+            }
+          } catch (e) { console.log('未找到或无法解析 triage_result.json', e.message); }
+
           (async () => {
             for (const item of items) {
               const allowed = ['unverifiable','plausible','needs_review','verified','rejected','unsafe'];
               const status = allowed.includes(item.verdict) ? item.verdict : 'needs_review';
+              
+              const body = { status };
+              if (triageData.verdict_suggestion) body.ai_verdict = triageData.verdict_suggestion;
+              if (triageData.reasoning) body.ai_reasoning = triageData.reasoning;
+              if (triageData.evidence) body.ai_evidence = triageData.evidence;
+
               const res = await fetch(`${url}/rest/v1/feedback_reports?id=eq.${encodeURIComponent(item.id)}`, {
                 method: 'PATCH',
                 headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-                body: JSON.stringify({ status })
+                body: JSON.stringify(body)
               });
-              console.log(item.id, item.domain, '->', status, 'HTTP', res.status, 'evidence:', item.evidence || '');
+              console.log(item.id, item.domain, '->', status, 'HTTP', res.status);
               if (!res.ok) console.log(await res.text());
             }
           })();
