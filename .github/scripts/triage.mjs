@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const keys = [process.env.NVIDIA_API_KEY_1, process.env.NVIDIA_API_KEY_2].filter(Boolean);
 if (!keys.length) throw new Error('No NVIDIA_API_KEY configured');
 
-const API = 'https://integrate.api.nvidia.com/v1'\;
+const API = 'https://integrate.api.nvidia.com/v1';
 
 const PREFERRED = [
   'google/gemma-3-12b-it',
