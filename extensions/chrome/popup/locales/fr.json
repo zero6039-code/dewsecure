@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ Déjà signalé, veuillez patienter 24h",
   "feedback_failed": "❌ Échec de l'envoi",
   "feedback_false": "😡 Faux blocage",
-  "feedback_hint": "Les commentaires sont anonymes et aident l'IA à évoluer",
+  "feedback_hint": "Un problème ?\nSi vous repérez une publicité manquée ou un faux blocage,\nClic droit sur l'élément → DewSecure → Signaler l'oubli / Faux blocage → Envoyer.\n🔒 Nous ne collectons que des instantanés DOM anonymisés. Aucune donnée personnelle n'est jamais collectée. Notre équipe examinera manuellement votre rapport pour optimiser le moteur.",
   "feedback_missed": "😤 Pub manquée",
   "feedback_submitting": "⏳ Envoi en cours...",
   "feedback_thanks": "✅ Merci pour votre retour !",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "Usurpation d'informations utilisateur dans l'URL",
   "warn_reasons_title": "Raisons de la détection :",
   "warn_title_affiliate": "Lien promotionnel malveillant bloqué",
-  "btn_support": "Soutenir",
-  "support_title": "Soutenir le développeur",
-  "support_desc": "Cet outil est maintenu par un développeur indépendant. Si vous le trouvez utile et souhaitez montrer votre soutien, vous pouvez m'offrir un café !",
+  "btn_support": "Offrez-moi un café",
+  "support_title": "Soutenir le Développeur",
+  "support_desc": "Cet outil est maintenu par un développeur indépendant. Si vous le trouvez utile, vous pouvez m'offrir un café !",
   "btn_cancel": "Annuler",
-  "nav_protect": "Protection"
+  "nav_protect": "Protection",
+  "btnsupport": "Offrez-moi un café"
 }

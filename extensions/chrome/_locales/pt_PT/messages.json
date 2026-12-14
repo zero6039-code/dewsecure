@@ -1,0 +1,32 @@
+{
+  "menu_report": {
+    "message": "Relatar omissão"
+  },
+  "menu_false_block": {
+    "message": "Bloqueio falso"
+  },
+  "ui_missing_title": {
+    "message": "Omissão"
+  },
+  "ui_false_title": {
+    "message": "Bloqueio Falso"
+  },
+  "ui_target_host": {
+    "message": "Host Alvo"
+  },
+  "ui_third_party": {
+    "message": "Domínios de Terceiros"
+  },
+  "ui_dom_depth": {
+    "message": "Profundidade DOM"
+  },
+  "ui_success": {
+    "message": "Dados extraídos com sucesso"
+  },
+  "ui_btn_cancel": {
+    "message": "Cancelar"
+  },
+  "ui_btn_report": {
+    "message": "Confirmar Relatório"
+  }
+}

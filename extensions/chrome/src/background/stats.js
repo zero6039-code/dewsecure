@@ -2,6 +2,7 @@ import { STATS_KEY, LOG_KEY } from './settings.js';
 import { addSavings } from './savings.js';
 
 let memoryStats = { totalBlocked: 0, todayBlocked: 0, date: '' };
+let domainStats = {};
 let memoryLogs = [];
 let loadPromise = null;
 let saveTimeout = null;
@@ -9,7 +10,8 @@ let saveTimeout = null;
 async function ensureLoaded() {
     if (loadPromise) return loadPromise;
     loadPromise = (async () => {
-        const res = await chrome.storage.local.get([STATS_KEY, LOG_KEY]);
+        const res = await chrome.storage.local.get([STATS_KEY, LOG_KEY, 'domainStats']);
+        if (res.domainStats) domainStats = res.domainStats;
         if (res[STATS_KEY]) memoryStats = res[STATS_KEY];
         if (res[LOG_KEY]) memoryLogs = res[LOG_KEY];
 
@@ -17,6 +19,27 @@ async function ensureLoaded() {
         if (memoryStats.date !== todayStr) {
             memoryStats.todayBlocked = 0;
             memoryStats.date = todayStr;
+        }
+
+        // 🌟 强制一致性检查：如果 domainStats 总和远小于历史总拦截，说明旧数据存在丢失，强制从 logs 重建
+        const currentDomainSum = memoryStats.domainStats ? Object.values(memoryStats.domainStats).reduce((a, b) => a + b, 0) : 0;
+        
+        if (!memoryStats.domainStats || currentDomainSum < memoryStats.totalBlocked) {
+            if (memoryLogs.length > 0) {
+                memoryStats.domainStats = {};
+                memoryLogs.forEach(l => {
+                    if (l.domain && l.domain !== '未知') {
+                        memoryStats.domainStats[l.domain] = (memoryStats.domainStats[l.domain] || 0) + 1;
+                    }
+                });
+                domainStats = memoryStats.domainStats;
+                scheduleSave();
+            } else {
+                memoryStats.domainStats = {};
+                domainStats = {};
+            }
+        } else {
+            domainStats = memoryStats.domainStats;
         }
     })();
     return loadPromise;
@@ -27,7 +50,7 @@ function scheduleSave() {
     saveTimeout = setTimeout(async () => {
         saveTimeout = null;
         await chrome.storage.local.set({
-            [STATS_KEY]: memoryStats,
+            [STATS_KEY]: { ...memoryStats, domainStats },
             [LOG_KEY]: memoryLogs
         });
     }, 5000);
@@ -134,13 +157,16 @@ export function initStatsListener() {
                         memoryStats.todayBlocked += newRulesMatched.length;
 
                         newRulesMatched.forEach(info => {
-                            const url = info.request.url;
-                            let domain = '未知';
-                            try { domain = new URL(url).hostname; } catch (e) {}
-                            memoryLogs.push({ domain, url, type: 'dnr-intercept', date: todayStr, ts: Date.now() });
-                        });
+      const url = info.request.url;
+      let domain = '未知';
+      try { domain = new URL(url).hostname; } catch (e) {}
+      if (domain !== '未知') {
+          domainStats[domain] = (domainStats[domain] || 0) + 1;
+      }
+      memoryLogs.push({ domain, url, type: 'dnr-intercept', date: todayStr, ts: Date.now() });
+  });
 
-                        if (memoryLogs.length > 1000) memoryLogs.splice(0, memoryLogs.length - 1000);
+                        if (memoryLogs.length > 5000) memoryLogs.splice(0, memoryLogs.length - 5000);
                         scheduleSave();
 
                         const details = newRulesMatched.map(info => ({
@@ -203,10 +229,11 @@ export async function recordBlock(url, type) {
         }
     } catch (e) {}
 
+    if (domain !== '未知') domainStats[domain] = (domainStats[domain] || 0) + 1;
     memoryLogs.push({ domain, url, type, date: todayStr, ts: Date.now() });
 
-    if (memoryLogs.length > 1000) {
-        memoryLogs.splice(0, memoryLogs.length - 1000);
+    if (memoryLogs.length > 5000) {
+        memoryLogs.splice(0, memoryLogs.length - 5000);
     }
 
     scheduleSave();

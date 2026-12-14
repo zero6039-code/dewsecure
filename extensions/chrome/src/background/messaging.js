@@ -28,11 +28,8 @@ const MESSAGE_POLICY = {
     'ADD_WHITELIST': ['extensionPage'],
     'REMOVE_WHITELIST': ['extensionPage'],
     // 🎯 BYOK 消息白名单
-    'BYOK_ANALYZE': ['contentScript', 'extensionPage'],
-    'BYOK_SAVE': ['contentScript', 'extensionPage'],
-    'BYOK_USAGE': ['contentScript', 'extensionPage'],
-    'BYOK_GET_CONSENT': ['contentScript', 'extensionPage'],
-    'BYOK_SET_CONSENT': ['contentScript', 'extensionPage']
+        'BYOK_SAVE': ['contentScript', 'extensionPage'],
+            'BYOK_SET_CONSENT': ['contentScript', 'extensionPage']
 };
 
 function isExtensionPage(sender) {
@@ -157,12 +154,8 @@ export function initMessaging() {
                 return false;
 
             // --- BYOK 处理 ---
-            case 'BYOK_ANALYZE':
-            case 'BYOK_SAVE':
-            case 'BYOK_USAGE':
-            case 'BYOK_GET_CONSENT':
-            case 'BYOK_SET_CONSENT':
-                handleByokMessage(message, sender).then(sendResponse).catch((e) => {
+                        case 'BYOK_SAVE':
+                                                    handleByokMessage(message, sender).then(sendResponse).catch((e) => {
                     sendResponse({ ok: false, error: e.message || String(e) });
                 });
                 return true;

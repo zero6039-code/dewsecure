@@ -13,6 +13,7 @@
     "notifications",
     "scripting",
     "webRequest",
+    "contextMenus",
     "webRequestBlocking"
   ],
   "host_permissions": [
@@ -144,6 +145,7 @@
     }
   ],
   "minimum_chrome_version": "114",
+  "default_locale": "en",
   "sidebar_action": {
     "default_panel": "popup/index.html",
     "default_icon": {
