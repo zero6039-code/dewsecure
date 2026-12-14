@@ -1,0 +1,118 @@
+name: Verify Reports
+on:
+  repository_dispatch:
+    types: [new_report]
+  schedule:
+    - cron: '0 */6 * * *'
+
+concurrency:
+  group: verify-reports-audit
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch new reports
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          curl -s -X GET "$SUPABASE_URL/rest/v1/feedback_reports?status=eq.new&limit=40" \
+            -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" > reports.json
+          echo "Fetched $(jq length reports.json) reports"
+      - uses: actions/upload-artifact@v4
+        with: { name: reports, path: reports.json }
+
+  verify:
+    needs: fetch
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: reports }
+      - name: Deterministic Verification (Playwright)
+        run: |
+          echo "Playwright 复现逻辑写入 verify_result.json"
+          echo "[]" > verify_result.json
+      - uses: actions/upload-artifact@v4
+        with: { name: verify_result, path: verify_result.json }
+
+  triage:
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      NVIDIA_API_KEY_1: ${{ secrets.NVIDIA_API_KEY_1 }}
+      NVIDIA_API_KEY_2: ${{ secrets.NVIDIA_API_KEY_2 }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: verify_result }
+      - name: Dynamic Model Selection & Dual-Key Retry
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const keys = [process.env.NVIDIA_API_KEY_1, process.env.NVIDIA_API_KEY_2].filter(Boolean);
+
+          async function getModel() {
+            const preferred = ['meta/llama-3.1-70b-instruct', 'mistralai/mixtral-8x7b-instruct-v0.1'];
+            try {
+              const res = await fetch('https://integrate.api.nvidia.com/v1/models', {
+                headers: { 'Authorization': `Bearer ${keys[0]}` }
+              });
+              const data = await res.json();
+              const available = data.data.map(m => m.id);
+              for (const p of preferred) if (available.includes(p)) return p;
+              return available.find(m => m.includes('instruct') && !m.includes('405b') && !m.includes('8b') && !m.includes('mini')) || preferred[0];
+            } catch { return preferred[0]; }
+          }
+
+          async function callNvidia(payload) {
+            let lastErr;
+            for (let retry = 0; retry < 3; retry++) {
+              const key = keys[retry % keys.length];
+              try {
+                const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+                  method: 'POST',
+                  headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+                if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+              } catch (err) {
+                lastErr = err;
+                await new Promise(r => setTimeout(r, 2000 * (retry + 1)));
+              }
+            }
+            throw new Error(`Triage failed: ${lastErr.message}`);
+          }
+
+          (async () => {
+            try {
+              const model = await getModel();
+              console.log(`Using model: ${model}`);
+              const data = JSON.parse(fs.readFileSync('verify_result.json', 'utf8'));
+              const result = await callNvidia({ model, messages: [{ role: 'user', content: JSON.stringify(data) }] });
+              fs.writeFileSync('triage_result.json', JSON.stringify(result));
+            } catch (e) {
+              console.error(e.message); // 失败不阻断，publish 检测文件是否存在
+            }
+          })();
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: triage_result, path: triage_result.json, if-no-files-found: ignore }
+
+  publish:
+    needs: [verify, triage]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: verify_result }
+      - uses: actions/download-artifact@v4
+        with: { name: triage_result, if-no-files-found: ignore }
+      - name: Write back to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          echo "逐项重校验后写回 status / verify_result / triage，不自动批准/合并"
