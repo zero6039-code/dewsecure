@@ -19,7 +19,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           curl -fsS -X GET "$SUPABASE_URL/rest/v1/feedback_reports?status=eq.new&order=created_at.asc&limit=40" \
-            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" > reports.json
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "User-Agent: dewsecure-action" > reports.json
           echo "Fetched $(jq length reports.json) reports"
       - uses: actions/upload-artifact@v4
         with: { name: reports, path: reports.json }
@@ -56,7 +58,9 @@ jobs:
                 const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
                 const page = await ctx.newPage();
                 try {
-                  await page.goto('https://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 15000 });
+                  let resp;
+                  try { resp = await page.goto('https://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
+                  catch { resp = await page.goto('http://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
                   let total = 0;
                   for (const h of hideRules) total += await page.locator(h.selector).count().catch(() => 0);
                   if (total > 0) { verdict = 'plausible'; evidence = `matched ${total} elements`; }
@@ -88,59 +92,101 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: verify_result }
-      - name: Dynamic Model Selection & Dual-Key Retry
+      - name: Dynamic Model Selection via /v1/models & Dual-Key Retry
         run: |
           node - <<'NODE'
           const fs = require('fs');
           const keys = [process.env.NVIDIA_API_KEY_1, process.env.NVIDIA_API_KEY_2].filter(Boolean);
-          const banned = /translate|riva|embed|rerank|reward|guard|vision|whisper|parakeet|cosmos|sdxl|vila|nemotron|audio|speech|tts|asr|ocr|diffusion|clip/i;
-          const preferred = ['meta/llama-3.3-70b-instruct','meta/llama-3.1-70b-instruct','qwen/qwen2.5-72b-instruct','mistralai/mixtral-8x7b-instruct-v0.1'];
-          async function getModel() {
-            try {
-              const res = await fetch('https://integrate.api.nvidia.com/v1/models', { headers: { 'Authorization': `Bearer ${keys[0]}` } });
-              const data = await res.json();
-              const available = (data.data || []).map(m => m.id);
-              for (const p of preferred) if (available.includes(p)) return p;
-              return available.find(m => /instruct/i.test(m) && !banned.test(m)) || preferred[0];
-            } catch { return preferred[0]; }
+          const API = 'https://integrate.api.nvidia.com/v1'\;
+          if (!keys.length) throw new Error('No NVIDIA keys configured');
+
+          const BANNED = /embed|rerank|reward|guard|safety|translate|riva|whisper|parakeet|cosmos|sdxl|vila|audio|speech|tts|asr|ocr|diffusion|clip|pii|detector|retriev|calibration|topic|content|arctic|gliner|nemoretriever|nvclip|synthetic|video|vision|vl|decider|starcoder|omni/i;
+          const TOO_BIG = /550b|1t|120b|ultra|large/i;
+          const TOO_SMALL = /(?:^|[\/-])(4b|3b|1b|mini|small|xs|e4b)(?:[\/-]|$)/i;
+
+          function score(id) {
+            let s = 0;
+            if (/12b|13b|14b|15b|20b|27b|30b|32b|34b|70b|72b/i.test(id)) s += 10;
+            if (/instruct|-it\b|chat/i.test(id)) s += 5;
+            if (/flash|lightning|nano|pro|preview/i.test(id)) s += 3;
+            if (/llama|qwen|gemma|mistral|mixtral|glm|kimi|step/i.test(id)) s += 2;
+            return s;
           }
-          async function callNvidia(payload) {
+
+          async function fetchModels() {
             let lastErr;
-            for (let retry = 0; retry < 4; retry++) {
-              const key = keys[retry % keys.length];
+            for (const key of keys) {
               try {
-                const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-                  method: 'POST',
-                  headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload)
-                });
-                if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+                const res = await fetch(`${API}/models`, { headers: { Authorization: `Bearer ${key}` } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return await res.json();
-              } catch (err) {
-                lastErr = err;
-                await new Promise(r => setTimeout(r, 1500 * Math.pow(2, retry)));
+              } catch (e) { lastErr = e; }
+            }
+            throw lastErr;
+          }
+
+          async function getModels() {
+            const data = await fetchModels();
+            const available = (data.data || []).map(m => m.id);
+            console.log('Available:', available.join(', '));
+            const candidates = available
+              .filter(m => !BANNED.test(m) && !TOO_BIG.test(m) && !TOO_SMALL.test(m))
+              .sort((a, b) => score(b) - score(a));
+            console.log('Candidates:', candidates.join(', '));
+            if (!candidates.length) throw new Error('No suitable model candidate');
+            return candidates.slice(0, 5);
+          }
+
+          async function callWithFallback(models, messages) {
+            let lastErr;
+            for (const model of models) {
+              for (let attempt = 0; attempt < keys.length * 2; attempt++) {
+                const key = keys[attempt % keys.length];
+                try {
+                  const res = await fetch(`${API}/chat/completions`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model, temperature: 0.1, messages })
+                  });
+                  if (res.status === 404 || res.status === 410) {
+                    lastErr = new Error(`${model} HTTP ${res.status}`);
+                    console.log(`skip ${model}: HTTP ${res.status}`);
+                    break; // 换下一个模型
+                  }
+                  if (res.status === 429 || res.status >= 500) {
+                    lastErr = new Error(`${model} HTTP ${res.status}`);
+                    console.log(`retry ${model} key#${(attempt % keys.length) + 1}: HTTP ${res.status}`);
+                    await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt)));
+                    continue;
+                  }
+                  if (!res.ok) {
+                    const text = await res.text();
+                    throw new Error(`${model} HTTP ${res.status}: ${text.slice(0, 200)}`);
+                  }
+                  return { model, result: await res.json() };
+                } catch (e) { lastErr = e; }
               }
             }
-            throw new Error(`Triage failed: ${lastErr?.message}`);
+            throw lastErr || new Error('All models failed');
           }
+
           (async () => {
             try {
               const data = JSON.parse(fs.readFileSync('verify_result.json', 'utf8'));
-              if (!Array.isArray(data) || !data.length) return console.log('No items');
-              const model = await getModel();
-              console.log(`Using model: ${model}`);
-              const result = await callNvidia({
-                model, temperature: 0.1,
-                messages: [
-                  { role: 'system', content: 'Audit adblock reports. Output JSON with fields: reasoning (step-by-step audit), verdict_suggestion (plausible/unverifiable/needs_review/rejected), evidence. Never auto-approve.' },
-                  { role: 'user', content: JSON.stringify(data) }
-                ]
-              });
+              if (!Array.isArray(data) || !data.length) { console.log('No items'); return; }
+              const models = await getModels();
+              console.log('Selected order:', models.join(' > '));
+              const { model, result } = await callWithFallback(models, [
+                { role: 'system', content: 'Audit adblock reports. Output JSON with fields: reasoning (step-by-step audit), verdict_suggestion (plausible/unverifiable/needs_review/rejected), evidence. Never auto-approve.' },
+                { role: 'user', content: JSON.stringify(data) }
+              ]);
               const content = result?.choices?.[0]?.message?.content ?? '';
-              console.log('=== TRIAGE RAW ===\n' + JSON.stringify(result, null, 2));
+              console.log('=== TRIAGE MODEL ===\n' + model);
               console.log('=== TRIAGE CONTENT ===\n' + content);
               fs.writeFileSync('triage_result.json', JSON.stringify({ model, content, result }, null, 2));
-            } catch (e) { console.error(e.message); }
+            } catch (e) {
+              console.error('TRIAGE FAILED:', e.message);
+            }
           })();
           NODE
       - uses: actions/upload-artifact@v4
