@@ -132,11 +132,14 @@ jobs:
               const result = await callNvidia({
                 model, temperature: 0.1,
                 messages: [
-                  { role: 'system', content: 'Audit adblock reports. Reply concise JSON advice only. Never auto-approve.' },
+                  { role: 'system', content: 'Audit adblock reports. Output JSON with fields: reasoning (step-by-step audit), verdict_suggestion (plausible/unverifiable/needs_review/rejected), evidence. Never auto-approve.' },
                   { role: 'user', content: JSON.stringify(data) }
                 ]
               });
-              fs.writeFileSync('triage_result.json', JSON.stringify({ model, result }, null, 2));
+              const content = result?.choices?.[0]?.message?.content ?? '';
+              console.log('=== TRIAGE RAW ===\n' + JSON.stringify(result, null, 2));
+              console.log('=== TRIAGE CONTENT ===\n' + content);
+              fs.writeFileSync('triage_result.json', JSON.stringify({ model, content, result }, null, 2));
             } catch (e) { console.error(e.message); }
           })();
           NODE
@@ -170,7 +173,7 @@ jobs:
                 headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
                 body: JSON.stringify({ status })
               });
-              console.log(item.id, item.domain, status, res.status);
+              console.log(item.id, item.domain, '->', status, 'HTTP', res.status, 'evidence:', item.evidence || '');
               if (!res.ok) console.log(await res.text());
             }
           })();
