@@ -98,10 +98,54 @@ export function showPanel({ snapshot, mode, onSave, onClose }) {
     </div>
   `;
   shadow.appendChild(panel);
-  document.body.appendChild(host);
+  try {
+    const root = document.documentElement || document.body;
+    root.appendChild(host);
+  } catch (e) {
+    console.error('[DewSecure] 挂载面板失败:', e);
+  }
 
   shadow.getElementById('dew-cancel').onclick = onClose;
   shadow.getElementById('dew-save').onclick = () => onSave(snapshot);
 }
 
 
+
+
+export function showToast(message) {
+  const oldHost = document.getElementById('__dew_toast_host');
+  if (oldHost) oldHost.remove();
+
+  const host = document.createElement('div');
+  host.id = '__dew_toast_host';
+  host.style.cssText = 'position:fixed;top:20px;right:20px;z-index:2147483647;';
+  const shadow = host.attachShadow({ mode: 'closed' });
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .toast {
+      background: rgba(30, 30, 46, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #cdd6f4; padding: 12px 24px; border-radius: 30px;
+      font-family: system-ui, sans-serif; font-size: 13px; font-weight: 500;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); border: 1px solid rgba(255,255,255,0.1);
+      animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  `;
+  shadow.appendChild(style);
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  shadow.appendChild(toast);
+  try {
+    const root = document.documentElement || document.body;
+    root.appendChild(host);
+  } catch (e) {
+    console.error('[DewSecure] 挂载面板失败:', e);
+  }
+
+  setTimeout(() => { if (host.isConnected) host.remove(); }, 3000);
+}

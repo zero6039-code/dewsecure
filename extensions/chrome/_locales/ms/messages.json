@@ -28,5 +28,17 @@
   },
   "ui_btn_report": {
     "message": "Sahkan Laporan"
+  },
+  "msg_submit_success": {
+    "message": "Laporan berjaya dihantar. Terima kasih!"
+  },
+  "msg_submit_fail": {
+    "message": "Gagal menghantar: "
+  },
+  "msg_submit_frequent": {
+    "message": "Terlalu kerap! Sila tunggu sebentar."
+  },
+  "msg_duplicate": {
+    "message": "Anda sudah melaporkan laman ini hari ini."
   }
 }

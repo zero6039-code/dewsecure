@@ -28,5 +28,17 @@
   },
   "ui_btn_report": {
     "message": "レポート確認"
+  },
+  "msg_submit_success": {
+    "message": "レポートが送信されました。ありがとうございます！"
+  },
+  "msg_submit_fail": {
+    "message": "送信失敗: "
+  },
+  "msg_submit_frequent": {
+    "message": "頻繁すぎます。しばらくお待ちください。"
+  },
+  "msg_duplicate": {
+    "message": "本日は既にこのサイトを報告済みです。"
   }
 }
