@@ -134,3 +134,4 @@ if (fs.existsSync(wasmSrc)) {
     fs.copyFileSync(wasmSrc, wasmDest);
     console.log('✅ Chrome zxing_reader.wasm 已拷贝到 dist');
 }
+

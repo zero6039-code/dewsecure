@@ -21,22 +21,7 @@ function showGlassToast(message) {
 
 export function bindMiscEvents() {
 
-    // Support 弹窗逻辑
-    const supportBtn = document.getElementById('supportBtn');
-    const supportModal = document.getElementById('supportModal');
-    const closeSupportModal = document.getElementById('closeSupportModal');
-
-    if (supportBtn && supportModal) {
-        supportBtn.addEventListener('click', () => {
-            supportModal.classList.add('active');
-        });
-        closeSupportModal.addEventListener('click', () => {
-            supportModal.classList.remove('active');
-        });
-        supportModal.addEventListener('click', (e) => {
-            if (e.target === supportModal) supportModal.classList.remove('active');
-        });
-    }
+    
 
 
     // ==========================================

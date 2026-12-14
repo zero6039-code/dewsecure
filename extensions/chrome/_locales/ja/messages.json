@@ -1,0 +1,32 @@
+{
+  "menu_report": {
+    "message": "漏れを報告"
+  },
+  "menu_false_block": {
+    "message": "誤ブロック"
+  },
+  "ui_missing_title": {
+    "message": "広告の漏れ"
+  },
+  "ui_false_title": {
+    "message": "誤ブロック"
+  },
+  "ui_target_host": {
+    "message": "ターゲットホスト"
+  },
+  "ui_third_party": {
+    "message": "サードパーティ"
+  },
+  "ui_dom_depth": {
+    "message": "DOM階層"
+  },
+  "ui_success": {
+    "message": "データ抽出成功"
+  },
+  "ui_btn_cancel": {
+    "message": "キャンセル"
+  },
+  "ui_btn_report": {
+    "message": "レポート確認"
+  }
+}

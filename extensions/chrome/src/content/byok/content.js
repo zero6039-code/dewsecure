@@ -15,7 +15,7 @@ function recordTarget(e) {
   if (t && t.nodeType === 1) lastContextTarget = t;
 }
 
-async function handleAnalyze(el, sendResponse) {
+async function handleAnalyze(el, mode, sendResponse) {
   let snap;
   try {
     snap = snapshotElement(el);
@@ -24,46 +24,31 @@ async function handleAnalyze(el, sendResponse) {
     return;
   }
 
-  // 显示加载中的占位
-  showPanel({ analysis: { ok: false, error: 'AI 分析中，请稍候...' }, onClose: removePanel });
+  // 取证成功，控制台打印格式化的证据
+  console.log(`[DewSecure] 取证成功 (模式: ${mode}):`, snap);
 
-  chrome.runtime.sendMessage({ type: 'BYOK_ANALYZE', snapshot: snap }, (res) => {
-    if (chrome.runtime.lastError || !res) {
-      showPanel({ analysis: { ok: false, error: '通信失败或后台未响应' }, onClose: removePanel });
-      return;
-    }
-    if (res && res.ok === false) {
-      showPanel({ analysis: res, onClose: removePanel });
-      return;
-    }
-
-    // 成功拿到 LLM 结果
-    showPanel({
-      snapshot: snap,
-      analysis: res.data,
-      onClose: removePanel,
-      onSave: (rules) => {
-        // 提取 hide 规则，尝试在页面上预览
-        const selectors = rules.filter(r => r.type === 'hide').map(r => r.selector);
-        if (selectors.length > 0) {
-          const check = verifyHideRules(document, selectors);
-          if (!check.ok) {
-            alert('预览失败，规则可能误伤正文: ' + check.reasons.join(', '));
-            return;
-          }
-          // 预览成功，实际保存交给后台
-          chrome.runtime.sendMessage({ type: 'BYOK_SAVE', rules, host: window.location.hostname });
-          check.undo(); // 撤销预览样式，等待 DNR 持久化
-          removePanel();
-          alert('已保存为本地规则（仅本站生效）');
-        } else {
-          chrome.runtime.sendMessage({ type: 'BYOK_SAVE', rules, host: window.location.hostname });
-          removePanel();
-          alert('已保存网络规则');
-        }
+  // 弹出 UI 面板展示取证内容
+  showPanel({
+    snapshot: snap,
+    mode: mode,
+    onClose: removePanel,
+    onSave: () => {
+      const now = Date.now();
+      const lastReport = parseInt(localStorage.getItem('dew_last_report_time') || '0', 10);
+      if (now - lastReport < 60000) {
+        alert('Too frequent! Please wait a minute before submitting again.');
+        return;
       }
-    });
+      localStorage.setItem('dew_last_report_time', now.toString());
+
+      // TODO: 接入真实后端 API
+      console.log('已触发上报通道，携带快照:', snap);
+      removePanel();
+      alert('取证数据已捕获 (等待接入上报接口)');
+    }
   });
+  
+  sendResponse({ ok: true, data: snap });
 }
 
 export function init() {
@@ -81,14 +66,9 @@ export function init() {
         sendResponse({ ok: false, error: 'no_target' });
         return;
       }
-      if (msg.mode === 'ai') {
-        sendResponse({ ok: true, msg: 'started' });
-        handleAnalyze(el, () => {});
-      } else {
-        // manual 模式暂未实现，直接提示
-        alert('手动报告功能开发中...');
-        sendResponse({ ok: false, error: 'not_implemented' });
-      }
+      // 根据传入的 mode ('missing' 或 'false_block') 执行取证
+      handleAnalyze(el, msg.mode, sendResponse);
+      return true; // 保持异步消息通道
     }
   });
 }

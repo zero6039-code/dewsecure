@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.js",
+    "build": "node build.js && cp -r _locales dist/",
     "dev": "node build.js --watch",
     "test": "echo \"No tests yet\" && exit 0",
     "update-rules": "node scripts/convert-rules.js",

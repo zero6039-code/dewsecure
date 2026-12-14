@@ -1,0 +1,32 @@
+{
+  "menu_report": {
+    "message": "报告漏拦"
+  },
+  "menu_false_block": {
+    "message": "误报拦截"
+  },
+  "ui_missing_title": {
+    "message": "漏拦取证"
+  },
+  "ui_false_title": {
+    "message": "误报取证"
+  },
+  "ui_target_host": {
+    "message": "目标域"
+  },
+  "ui_third_party": {
+    "message": "三方域"
+  },
+  "ui_dom_depth": {
+    "message": "DOM 层级"
+  },
+  "ui_success": {
+    "message": "数据已脱敏提取成功"
+  },
+  "ui_btn_cancel": {
+    "message": "取消"
+  },
+  "ui_btn_report": {
+    "message": "确认上报"
+  }
+}

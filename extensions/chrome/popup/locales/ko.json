@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ 이미 신고되었습니다. 24시간 후에 시도하세요",
   "feedback_failed": "❌ 제출 실패",
   "feedback_false": "😡 잘못 차단된 콘텐츠",
-  "feedback_hint": "피드백은 익명으로 전송되며 AI 발전에 도움이 됩니다",
+  "feedback_hint": "문제를 발견하셨나요?\n누락된 광고나 오탐을 발견한 경우,\n요소를 마우스 오른쪽 버튼으로 클릭 → DewSecure → 누락 보고 / 오탐 신고 → 제출.\n🔒 익명화된 DOM 스냅샷만 수집합니다. 개인 데이터는 절대 수집하지 않습니다. 팀에서 보고서를 수동으로 검토하여 엔진을 최적화합니다.",
   "feedback_missed": "😤 놓친 광고",
   "feedback_submitting": "⏳ 제출 중...",
   "feedback_thanks": "✅ 피드백 감사합니다!",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "URL의 사용자 정보 스푸핑",
   "warn_reasons_title": "탐지 이유:",
   "warn_title_affiliate": "악성 프로모션 링크 차단됨",
-  "btn_support": "후원하기",
-  "support_title": "개발자 후원",
-  "support_desc": "이 도구는 독립 개발자가 관리합니다. 유용하게 사용하셨다면 커피 한 잔으로 후원해 주세요!",
+  "btn_support": "커피 한 잔 사주기",
+  "support_title": "개발자 후원하기",
+  "support_desc": "이 도구는 독립 개발자가 유지 관리합니다. 유용하게 사용하셨다면 커피 한 잔 사주세요!",
   "btn_cancel": "취소",
-  "nav_protect": "보호"
+  "nav_protect": "보호",
+  "btnsupport": "커피 한 잔 사주기"
 }

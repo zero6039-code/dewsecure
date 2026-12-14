@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ Already reported, please wait 24h",
   "feedback_failed": "❌ Submit failed",
   "feedback_false": "😡 False Block",
-  "feedback_hint": "Feedback is anonymous and helps AI evolve",
+  "feedback_hint": "Found an issue?\nIf you spot a missed ad or a false block,\nRight-click the element → DewSecure → Report Missing / False Block → Submit.\n🔒 We only collect anonymized DOM snapshots. No personal data is ever collected. Our team will manually review your report to optimize the engine.",
   "feedback_missed": "😤 Missed Ad",
   "feedback_submitting": "⏳ Submitting...",
   "feedback_thanks": "✅ Thank you for your feedback!",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "Userinfo spoofing in URL",
   "warn_reasons_title": "Detection Reasons:",
   "warn_title_affiliate": "Malicious Promo Link Blocked",
-  "btn_support": "Support",
+  "btn_support": "Buy me a coffee",
   "support_title": "Support the Developer",
   "support_desc": "This tool is maintained by an independent developer. If you find it useful and want to show your support, you can buy me a coffee!",
   "btn_cancel": "Cancel",
-  "nav_protect": "Protect"
+  "nav_protect": "Protect",
+  "btnsupport": "Buy me a coffee"
 }

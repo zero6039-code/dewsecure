@@ -3,6 +3,7 @@ import { initPerformanceMonitor } from './content/performance.js';
 import { analyzePageForPhishing, checkBitB } from './content/heuristics.js';
 import { initQRScanner } from './content/qrScanner.js';
 import { sanitizeForLLM } from './content/sanitizeForLLM.js';
+import { init as initByokContent } from './content/byok/content.js';
 
 (function () {
     'use strict';
@@ -185,6 +186,8 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
 
     init();
 })();
+
+try { initByokContent(); } catch (e) { console.warn('[BYOK] init failed:', e); }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === 'TOGGLE_PROTECTION') {

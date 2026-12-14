@@ -1,0 +1,32 @@
+{
+  "menu_report": {
+    "message": "Signaler l'oubli"
+  },
+  "menu_false_block": {
+    "message": "Faux blocage"
+  },
+  "ui_missing_title": {
+    "message": "Pub manquée"
+  },
+  "ui_false_title": {
+    "message": "Faux blocage"
+  },
+  "ui_target_host": {
+    "message": "Hôte cible"
+  },
+  "ui_third_party": {
+    "message": "Domaines tiers"
+  },
+  "ui_dom_depth": {
+    "message": "Profondeur DOM"
+  },
+  "ui_success": {
+    "message": "Données extraites avec succès"
+  },
+  "ui_btn_cancel": {
+    "message": "Annuler"
+  },
+  "ui_btn_report": {
+    "message": "Confirmer le rapport"
+  }
+}

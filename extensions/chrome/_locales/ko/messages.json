@@ -1,0 +1,32 @@
+{
+  "menu_report": {
+    "message": "누락 보고"
+  },
+  "menu_false_block": {
+    "message": "오탐 신고"
+  },
+  "ui_missing_title": {
+    "message": "누락 신고"
+  },
+  "ui_false_title": {
+    "message": "오탐 신고"
+  },
+  "ui_target_host": {
+    "message": "대상 호스트"
+  },
+  "ui_third_party": {
+    "message": "제3자 도메인"
+  },
+  "ui_dom_depth": {
+    "message": "DOM 깊이"
+  },
+  "ui_success": {
+    "message": "데이터 추출 성공"
+  },
+  "ui_btn_cancel": {
+    "message": "취소"
+  },
+  "ui_btn_report": {
+    "message": "신고 확인"
+  }
+}
