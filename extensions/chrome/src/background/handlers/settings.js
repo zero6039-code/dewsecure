@@ -49,6 +49,7 @@ export async function handleUpdateSettingKey(message) {
 }
 
 export async function handleUpdateSettings(message) {
+    if (!message.settings || typeof message.settings !== 'object') return { ok: false, error: 'invalid settings' };
     let currentSettings = await getSettings();
     let hasDnrChange = false;
     for (const key of Object.keys(message.settings)) {

@@ -137,7 +137,8 @@
     {
       "resources": [
         "warning.html",
-        "src/content.css"
+        "src/content.css",
+        "models/baseline_tree.json"
       ],
       "matches": [
         "<all_urls>"

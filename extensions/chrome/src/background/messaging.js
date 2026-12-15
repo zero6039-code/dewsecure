@@ -4,7 +4,7 @@
 // ==========================================
 import { runAICheck } from './ai.js';
 import { handleMessage } from './messageHandler.js';
-import { forceDownloadUrls } from './state.js';
+import { consumeForce } from './state.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
 const MESSAGE_POLICY = {
@@ -25,6 +25,7 @@ const MESSAGE_POLICY = {
     'UPDATE_SETTINGS': ['extensionPage'],
     'ADD_WHITELIST': ['extensionPage'],
     'REMOVE_WHITELIST': ['extensionPage'],
+    'CHECK_UPDATE': ['extensionPage'],
 };
 
 function isExtensionPage(sender) {
@@ -123,10 +124,13 @@ export function initMessaging() {
                 sendResponse({ ok: true });
                 return false;
 
+            case 'CHECK_UPDATE':
+                checkAndUpdateModel().then(res => sendResponse(res)).catch(() => sendResponse({ updated: false }));
+                return true;
+
             case 'FORCE_DOWNLOAD':
                 // 🛡️ C1 修复：绝对不允许直接添加，必须匹配之前的拦截记录（一次性令牌）
-                if (message.url && forceDownloadUrls.has(message.url)) {
-                    forceDownloadUrls.delete(message.url); // 用后即焚
+                if (message.url && consumeForce(message.url)) {
                     chrome.downloads.download({
                         url: message.url,
                         filename: message.filename,
