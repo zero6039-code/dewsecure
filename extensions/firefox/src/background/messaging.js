@@ -65,22 +65,42 @@ export function initMessaging() {
             // --- 1. AI 异步处理 ---
             case 'FETCH_IMAGE_FOR_QR':
             (async () => {
-                try {
-                    const res = await fetch(message.url);
-                    const blob = await res.blob();
-                    const buffer = await blob.arrayBuffer();
-                    
-                    // 🛡️ 核心修复：Service Worker 中无 FileReader，使用 btoa 手动编码
-                    const bytes = new Uint8Array(buffer);
-                    let binary = '';
-                    const len = bytes.byteLength;
-                    for (let i = 0; i < len; i++) {
-                        binary += String.fromCharCode(bytes[i]);
+                const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|10\..*|127\..*|169\.254\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*)$/i;
+                const MAX_IMG = 3 * 1024 * 1024;
+                const ALLOWED_IMG_TYPE = /^image\/(png|jpeg|gif|webp)$/;
+                const toBase64 = (buf) => {
+                    const b = new Uint8Array(buf);
+                    let s = '';
+                    for (let i = 0; i < b.length; i += 0x8000) {
+                        s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
                     }
-                    const base64 = btoa(binary);
-                    const dataUrl = `data:${blob.type || 'image/png'};base64,${base64}`;
-                    
-                    sendResponse({ ok: true, dataUrl });
+                    return btoa(s);
+                };
+                try {
+                    let u;
+                    try { u = new URL(message.url); }
+                    catch { return sendResponse({ ok: false, error: 'bad_url' }); }
+                    if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) {
+                        return sendResponse({ ok: false, error: 'blocked_target' });
+                    }
+                    const res = await fetch(u, {
+                        credentials: 'omit',
+                        cache: 'force-cache',
+                        signal: AbortSignal.timeout(5000)
+                    });
+                    const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+                    if (!ALLOWED_IMG_TYPE.test(type)) {
+                        return sendResponse({ ok: false, error: 'bad_type' });
+                    }
+                    const lenHdr = Number(res.headers.get('content-length')) || 0;
+                    if (lenHdr > MAX_IMG) {
+                        return sendResponse({ ok: false, error: 'too_large' });
+                    }
+                    const buf = await res.arrayBuffer();
+                    if (buf.byteLength > MAX_IMG) {
+                        return sendResponse({ ok: false, error: 'too_large' });
+                    }
+                    sendResponse({ ok: true, dataUrl: `data:${type};base64,${toBase64(buf)}` });
                 } catch (e) {
                     console.warn('❌ [DewSecure] 后台代理下载图片失败:', e);
                     sendResponse({ ok: false, error: e.message });
