@@ -3,7 +3,7 @@
 // ==========================================
 import { runAICheck } from './ai.js';
 import { checkThreatFilter } from './threatIntel.js';
-import { HARD_SAFE_DOMAINS } from './aiConfig.js';
+import { HARD_SAFE_DOMAINS, isUgcHost } from './aiConfig.js';
 import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
@@ -86,7 +86,7 @@ export function initNavigation() {
                         parsedHost = new URL(rawDomain.startsWith('http') ? rawDomain : `https://${rawDomain}`).hostname;
                     } catch(e) {}
 
-                    if (parsedHost && HARD_SAFE_DOMAINS.some(d => parsedHost === d || parsedHost.endsWith('.' + d))) {
+                    if (parsedHost && HARD_SAFE_DOMAINS.some(d => parsedHost === d || parsedHost.endsWith('.' + d)) && !isUgcHost(parsedHost)) {
                         chrome.tabs.update(details.tabId, { url: `https://${parsedHost}` });
                         return;
                     }
@@ -118,7 +118,7 @@ export function initNavigation() {
                 const urlObj = new URL(details.url);
                 const host = urlObj.hostname;
 
-                if (HARD_SAFE_DOMAINS.some(d => host === d || host.endsWith('.' + d))) return;
+                if (HARD_SAFE_DOMAINS.some(d => host === d || host.endsWith('.' + d)) && !isUgcHost(host)) return;
 
                 // 🚀 P-3 优化：直接使用内存缓存，消除 await storage 的 IPC 开销
                 const s = cachedSettings;

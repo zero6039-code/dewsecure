@@ -1,5 +1,5 @@
 import { getCachedModel } from '../modelManager.js';
-import { HARD_SAFE_DOMAINS, HARD_BLOCK_DOMAINS, AI_BLOCK_RESOURCE_TYPES } from './aiConfig.js';
+import { HARD_SAFE_DOMAINS, isUgcHost, HARD_BLOCK_DOMAINS, AI_BLOCK_RESOURCE_TYPES } from './aiConfig.js';
 import { checkThreatFilter } from './threatIntel.js'; // 🛡️ N-12 修复：引入威胁情报作为真实信号
 import { withLock } from './dnrOwner.js'; // 🔒 与临时白名单共用串行队列
 
@@ -368,7 +368,7 @@ export async function runAICheck(url, tabId = null, isThirdParty = false) {
 
             // 🌟 防线 1：AI 拦截前置豁免检查 (绝对白名单)
             
-            if (HARD_SAFE_DOMAINS.some(d => domain === d || domain.endsWith('.' + d))) return;
+            if (HARD_SAFE_DOMAINS.some(d => domain === d || domain.endsWith('.' + d)) && !isUgcHost(domain)) return;
             if (domain === 'dewsecure.com' || domain.endsWith('.dewsecure.com')) return;
 
             // 🛡️ F1 修复：只对第三方请求执行拦截。
