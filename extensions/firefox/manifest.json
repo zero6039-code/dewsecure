@@ -12,15 +12,15 @@
     "downloads",
     "notifications",
     "scripting",
-    "webRequest",
     "contextMenus",
+    "webRequest",
     "webRequestBlocking"
   ],
   "host_permissions": [
     "<all_urls>"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://api.dewsecure.com https://*.supabase.co https://cdn.dewsecure.com https://dewsecure-api.zero6039.workers.dev http://* https://*;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://uvbaioqqjqseapcancvi.supabase.co https://api.dewsecure.com https://cdn.dewsecure.com https:;"
   },
   "background": {
     "scripts": [
