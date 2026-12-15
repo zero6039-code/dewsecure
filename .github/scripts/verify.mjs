@@ -1,5 +1,48 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+
+const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const PRIVATE_V4 = [
+  /^0\./, /^10\./, /^127\./, /^169\.254\./,
+  /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+];
+
+function isPrivateIP(ip) {
+  const v = isIP(ip);
+  if (v === 4) return PRIVATE_V4.some(re => re.test(ip));
+  if (v === 6) {
+    const low = ip.toLowerCase();
+    if (low === '::1' || low === '::') return true;
+    if (/^f[cd][0-9a-f]{2}:/.test(low)) return true;       // fc00::/7
+    if (/^fe[89ab][0-9a-f]:/.test(low)) return true;       // fe80::/10
+    const m = low.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);  // IPv4-mapped
+    if (m) return PRIVATE_V4.some(re => re.test(m[1]));
+    return false;
+  }
+  return true;
+}
+
+// 与 validate.ts 的 normalizeHost 语义保持一致（Deno 端用 tldts，这里内联最小实现）
+function normalizeHost(raw) {
+  if (typeof raw !== 'string') return null;
+  const h = raw.trim().toLowerCase().replace(/[.]$/, '');
+  if (h.length < 4 || h.length > 253) return null;
+  const labels = h.split('.');
+  if (labels.length < 2 || !labels.every(l => LABEL.test(l))) return null;
+  if (isIP(h)) return null;                              // 拒绝纯 IP / [::1]
+  return h;
+}
+
+async function hostIsPublic(host) {
+  try {
+    const addrs = await lookup(host, { all: true, verbatim: true });
+    if (!addrs.length) return false;
+    return addrs.every(a => !isPrivateIP(a.address));
+  } catch { return false; }
+}
 
 const reports = JSON.parse(fs.readFileSync('reports.json', 'utf8'));
 const browser = await chromium.launch({
@@ -12,15 +55,36 @@ for (const r of reports) {
   const shape = typeof r.report_shape === 'string' ? JSON.parse(r.report_shape) : (r.report_shape || {});
   const rules = Array.isArray(shape.rules) ? shape.rules : [];
   let topStatus = 0;
+
+  // 入口域名先规范化 + 预解析，阻断 evil.com@127.0.0.1 / 0x7f.1 / 2130706433 / DNS→169.254.x
+  const host = normalizeHost(r.domain);
+  if (!host || !(await hostIsPublic(host))) {
+    out.push({ id:r.id, domain:r.domain, type:r.type, verdict:'unverifiable',
+               evidence:'invalid or private domain', rules,
+               dom_evidence:{ entry_status:0, title:'' } });
+    continue;
+  }
+  r.domain = host;
+
   const ctx = await browser.newContext({
     ignoreHTTPSErrors: true,
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   });
   const page = await ctx.newPage();
-  // 阻断常见反调试 alert/debugger 弹窗
   page.on('dialog', d => d.dismiss().catch(() => {}));
   const requests = [];
   page.on('request', req => requests.push(req.url()));
+
+  // 全量路由拦截：重定向 / iframe / 子资源都过一遍私网检查
+  await page.route('**/*', async route => {
+    try {
+      const u = new URL(route.request().url());
+      if (u.protocol === 'data:') return route.continue();
+      if (u.protocol !== 'http:' && u.protocol !== 'https:'\) return route.abort();
+      if (isIP(u.hostname) ? isPrivateIP(u.hostname) : !(await hostIsPublic(u.hostname))) return route.abort();
+      return route.continue();
+    } catch { return route.abort(); }
+  });
 
   let verdict = 'needs_review';
   let evidence = '';
@@ -33,17 +97,18 @@ for (const r of reports) {
     topStatus = resp?.status() ?? 0;
     const topTitle = await page.title().catch(()=> '');
     if (topStatus >= 400 || /Port Not Bind|AAA-CDN/i.test(topTitle)) {
-      out.push({ id:r.id, domain:r.domain, type:r.type, verdict:'unverifiable', evidence:`cdn_entry_${topStatus}: ${topTitle}`, rules, dom_evidence:{entry_status:topStatus,title:topTitle} });
+      out.push({ id:r.id, domain:r.domain, type:r.type, verdict:'unverifiable',
+                 evidence:`cdn_entry_${topStatus}: ${topTitle}`, rules,
+                 dom_evidence:{ entry_status:topStatus, title:topTitle } });
       await ctx.close();
       continue;
     }
-    await page.waitForTimeout(2500); // 等动态广告注入
+    await page.waitForTimeout(2500);
 
     const hideRules = rules.filter(x => x.type === 'hide' && x.selector);
     let matched = 0;
-    for (const h of hideRules) matched += await page.locator(h.selector).count().catch(() => 0);
+    for (const hr of hideRules) matched += await page.locator(hr.selector).count().catch(() => 0);
 
-    // 采集 DOM/网络证据供模型推理修复方案
     dom_evidence = await page.evaluate(() => ({
       title: document.title,
       url: location.href,
