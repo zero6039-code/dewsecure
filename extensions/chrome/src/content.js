@@ -75,7 +75,7 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
 
     initPerformanceMonitor(safeSendMessage);
 
-    function init() {
+    async function init() {
         const hostname = window.location.hostname;
         const QR_SKIP_HOSTS = [
             'accounts.google.com',
@@ -93,7 +93,20 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
             return;
         }
 
+        let __wlHit = false;
         try {
+            const __wlGet = await chrome.storage.local.get('dewsecure_settings');
+            const __wlSet = __wlGet.dewsecure_settings || {};
+            const __wlHost = window.location.hostname;
+            const __wlMatch = d => __wlHost === d || __wlHost.endsWith('.' + d);
+            if ((__wlSet.whitelist || []).some(__wlMatch) || (__wlSet.tempWhitelist || []).some(__wlMatch)) {
+                document.documentElement.setAttribute('data-dewsecure-paused', 'true');
+                console.log('[DewSecure] 命中白名单（前置），跳过 GET_SETTINGS。');
+                if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_PAUSE' });
+                __wlHit = true;
+            }
+        } catch (e) {}
+        if (!__wlHit) try {
             chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, async (settings) => {
                 if (chrome.runtime.lastError || !settings) return;
 
@@ -113,22 +126,11 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 };
                 if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_SETTINGS', settings: safeSettings });
 
-                try {
-                    let lang = (await chrome.storage.local.get('preferred_lang')).preferred_lang || 'en';
-                    if (lang === 'zh_CN' || lang === 'zh-cn') lang = 'zh';
-                    if (lang === 'en_US' || lang === 'en-us') lang = 'en';
-                    const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
-                    if (res.ok) {
-                        state.contentDict = await res.json();
-                        // 仅走私有端口，不再向页面广播 i18n 字典
-                        if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                    }
-                } catch (e) {
-                    if (settings.i18n_dict) {
-                        state.contentDict = settings.i18n_dict;
-                        if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                    }
-                }
+                chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, (r) => {
+                    if (chrome.runtime.lastError || !r?.dict) return;
+                    state.contentDict = r.dict;
+                    if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
+                });
 
                 setTimeout(() => {
                     try { analyzePageForPhishing(); } catch (e) { console.warn(e); }
@@ -203,15 +205,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === 'I18N_CHANGED') {
         (async () => {
             try {
-                let lang = (await chrome.storage.local.get('preferred_lang')).preferred_lang || 'en';
-                if (lang === 'zh_CN' || lang === 'zh-cn') lang = 'zh';
-                if (lang === 'en_US' || lang === 'en-us') lang = 'en';
-                const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
-                if (res.ok) {
-                    state.contentDict = await res.json();
-                    // 仅走私有端口，不再向页面广播 i18n 字典
+                const dict = await new Promise(resolve => {
+                    chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, r => {
+                        if (chrome.runtime.lastError || !r?.dict) resolve(null);
+                        else resolve(r.dict);
+                    });
+                });
+                if (dict) {
+                    state.contentDict = dict;
                     if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                    console.log('[DewSecure] 网页端警告栏语言已实时更新');
+                    console.log('[DewSecure] 网站端警告语言已实时更新');
                 }
             } catch (e) {
                 console.warn('[DewSecure] 语言切换失败', e);
