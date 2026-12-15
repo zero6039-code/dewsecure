@@ -25,11 +25,13 @@ Deno.serve(async (req) => {
     const { anonymous_id, domain, type, report_shape } = body
 
     // 3. IP 加盐哈希
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
-    const salt = Deno.env.get('IP_SALT') || 'dewsecure-default-salt'
-    const msgBuffer = new TextEncoder().encode(ip + salt)
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer)
-    const ip_hash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('')
+    const salt = Deno.env.get('IP_SALT')
+    if (!salt || salt.length < 32) return new Response(JSON.stringify({ error: 'server_misconfigured' }), { status: 500, headers: corsHeaders })
+    const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
+    const day = new Date().toISOString().slice(0, 10)
+    const hmacKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    const sig = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(ip + '|' + day))
+    const ip_hash = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
 
     // 4. 数据库连接 (Service Role 绕过 RLS)
     const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
