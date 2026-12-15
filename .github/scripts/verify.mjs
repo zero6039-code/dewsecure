@@ -80,7 +80,7 @@ for (const r of reports) {
     try {
       const u = new URL(route.request().url());
       if (u.protocol === 'data:') return route.continue();
-      if (u.protocol !== 'http:' && u.protocol !== 'https:'\) return route.abort();
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return route.abort();
       if (isIP(u.hostname) ? isPrivateIP(u.hostname) : !(await hostIsPublic(u.hostname))) return route.abort();
       return route.continue();
     } catch { return route.abort(); }
@@ -106,8 +106,11 @@ for (const r of reports) {
     await page.waitForTimeout(2500);
 
     const hideRules = rules.filter(x => x.type === 'hide' && x.selector);
-    let matched = 0;
-    for (const hr of hideRules) matched += await page.locator(hr.selector).count().catch(() => 0);
+    let matched = 0, invalidSelectors = 0;
+    for (const hr of hideRules) {
+      try { matched += await page.locator(hr.selector).count(); }
+      catch { invalidSelectors += 1; }
+    }
 
     dom_evidence = await page.evaluate(() => ({
       title: document.title,
@@ -127,8 +130,15 @@ for (const r of reports) {
     }));
 
     if (r.type === 'missed') {
-      verdict = matched > 0 ? 'plausible' : 'needs_review';
-      evidence = matched > 0 ? `matched ${matched}` : 'selector matched 0; inspect dom_evidence';
+      if (matched > 0) { verdict = 'plausible'; evidence = `matched ${matched}`; }
+      else if (invalidSelectors > 0) { verdict = 'needs_review'; evidence = `invalid selector(s): ${invalidSelectors}`; }
+      else if ((dom_evidence.suspiciousHosts || []).length || (dom_evidence.adScripts || []).length) {
+        verdict = 'needs_review';
+        evidence = 'selector matched 0 but suspicious hosts/scripts present; inspect dom_evidence';
+      } else {
+        verdict = 'needs_review';
+        evidence = 'selector matched 0; inspect dom_evidence';
+      }
     }
   } catch (e) {
     verdict = 'unverifiable';

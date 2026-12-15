@@ -100,17 +100,19 @@ jobs:
               const status = allowed.includes(item.verdict) ? item.verdict : 'needs_review';
 
               const body = { status };
-              if (triageData.verdict_suggestion) body.ai_verdict = triageData.verdict_suggestion;
-              if (triageData.reasoning) body.ai_reasoning = triageData.reasoning;
-              if (triageData.evidence) body.ai_evidence = triageData.evidence;
+              const t = triageData[item.id] || {};
+              if (t.verdict_suggestion) body.ai_verdict = t.verdict_suggestion;
+              if (t.reasoning) body.ai_reasoning = t.reasoning;
+              if (t.evidence) body.ai_evidence = t.evidence;
+              if (t.fix) body.ai_fix = t.fix;
 
-              const res = await fetch(`${url}/rest/v1/feedback_reports?id=eq.${encodeURIComponent(item.id)}`, {
+              const res = await fetch(`${url}/rest/v1/feedback_reports?id=eq.${encodeURIComponent(item.id)}&status=eq.new`, {
                 method: 'PATCH',
                 headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
                 body: JSON.stringify(body)
               });
               console.log(item.id, item.domain, '->', status, 'HTTP', res.status);
-              if (!res.ok) console.log(await res.text());
+              if (!res.ok) { console.log(await res.text()); process.exitCode = 1; }
             }
           })();
           NODE
