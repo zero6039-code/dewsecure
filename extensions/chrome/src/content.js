@@ -12,35 +12,38 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         hostname === 'dewsecure.com' || hostname.endsWith('.dewsecure.com') ||
         hostname === 'localhost' || hostname === '127.0.0.1'
     ) {
-        console.log('🛡️ [DewSecure] 官方域名与本地环境，已自动跳过内容清理。');
+        console.log('[DewSecure] 官方域名与本地环境，已自动跳过内容清理。');
         return;
     }
 
+    // isolated world 防重复（页面不可探测）
     if (window.__dewsecureInjected) return;
 
     const SPA_SAFE_LIST = ['wired.com', 'forbes.com'];
     if (inList(window.location.hostname, SPA_SAFE_LIST)) {
-        console.warn('🛡️ [DewSecure] 检测到复杂 SPA 站点，已自动豁免 DOM 清理以防止白屏。');
+        console.warn('[DewSecure] 检测到复杂 SPA 站点，已自动豁免 DOM 清理以防止白屏。');
         return;
     }
 
     window.__dewsecureInjected = true;
-    // 🛡️ 修复 2.2：建立与主世界(mainWorld.js)的私有 MessageChannel 通信
+
+    // 私有通道握手状态：收到主世界 ACK 前持续重试
+    let portAcked = false;
+
     function connectPage() {
-        if (state.toPage) return; // 防止重复建立
+        if (state.toPage && portAcked) return;
         try {
             const ch = new MessageChannel();
             state.toPage = ch.port1;
-            
-            // 监听来自主世界的消息 (如统计增量)
             ch.port1.onmessage = (ev) => {
+                if (ev.data && ev.data.type === 'DEWSECURE_PORT_ACK') {
+                    portAcked = true;
+                    return;
+                }
                 if (ev.data && ev.data.type === 'DEWSECURE_STAT_INCREMENT') {
-                    // 信任边界修复：在此处添加限速/去重逻辑，暂不直接计入核心指标，仅作为提示
                     safeSendMessage({ type: 'DOM_AD_HIDDEN', url: window.location.href });
                 }
             };
-            
-            // 将 port2 传递给主世界
             const targetOrigin = location.origin === 'null' ? '*' : location.origin;
             window.postMessage({ type: 'DEWSECURE_PORT_INIT' }, targetOrigin, [ch.port2]);
         } catch (e) {
@@ -48,16 +51,19 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         }
     }
 
-    // 监听主世界的握手请求 (应对脚本加载顺序竞争)
     window.addEventListener('message', (e) => {
         if (e.source === window && e.data && e.data.type === 'DEW_HELLO') {
-            connectPage();
+            if (!portAcked) connectPage();
         }
     }, { once: false });
 
-    // 主动尝试握手 (内容脚本通常先于主世界脚本运行)
     connectPage();
-
+    // 重试直到收到 ack（主世界晚于内容脚本执行时兜底）
+    const retryTimer = setInterval(() => {
+        if (portAcked) { clearInterval(retryTimer); return; }
+        connectPage();
+    }, 200);
+    setTimeout(() => clearInterval(retryTimer), 5000);
 
     function safeSendMessage(msg) {
         try {
@@ -69,15 +75,11 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
 
     initPerformanceMonitor(safeSendMessage);
 
-
-
-    // 🛡️ 修复 A-2：移除可被页面伪造的全局监听器；合法统计仅经 connectPage 的私有端口 port1.onmessage 上报
-
     function init() {
         const hostname = window.location.hostname;
         const QR_SKIP_HOSTS = [
-            'accounts.google.com', 
-            'login.microsoftonline.com', 
+            'accounts.google.com',
+            'login.microsoftonline.com',
             'appleid.apple.com',
             'github.com'
         ];
@@ -87,7 +89,7 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         const isSkipDomain = skipDomains.some(d => window.location.hostname === d || window.location.hostname === 'www.' + d);
 
         if (isSkipDomain) {
-            console.log('🛡️ [DewSecure] 核心站点豁免 DOM 清理，防止 SPA 崩溃。');
+            console.log('[DewSecure] 核心站点豁免 DOM 清理，防止 SPA 崩溃。');
             return;
         }
 
@@ -99,7 +101,7 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 const m = d => host === d || host.endsWith('.' + d);
                 if ((settings.whitelist || []).some(m) || (settings.tempWhitelist || []).some(m)) {
                     document.documentElement.setAttribute('data-dewsecure-paused', 'true');
-                    console.log('🛡️ [DewSecure] 命中白名单，已停止注入 CSS 与 Hook。');
+                    console.log('[DewSecure] 命中白名单，已停止注入 CSS 与 Hook。');
                     if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_PAUSE' });
                     return;
                 }
@@ -118,14 +120,13 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                     const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
                     if (res.ok) {
                         state.contentDict = await res.json();
+                        // 仅走私有端口，不再向页面广播 i18n 字典
                         if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                        window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
                     }
                 } catch (e) {
                     if (settings.i18n_dict) {
                         state.contentDict = settings.i18n_dict;
                         if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                        window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
                     }
                 }
 
@@ -137,9 +138,9 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 const observer = new MutationObserver(() => {
                     clearTimeout(timer);
                     timer = setTimeout(() => {
-                        try { 
-                            checkBitB(); 
-                            analyzePageForPhishing(); 
+                        try {
+                            checkBitB();
+                            analyzePageForPhishing();
                         } catch (e) {}
                     }, 500);
                 });
@@ -165,20 +166,18 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                     }
                 }, 100);
 
-                // 🛡️ SAN-5 修复：启动二维码扫描（内部自带延迟和特性检测）
                 if (!shouldSkipQR) {
                     initQRScanner();
                 }
             });
         } catch(e) {}
-        
-        // 🛡️ SAN-5 修复：强制启动二维码扫描
+
         try {
             if (!shouldSkipQR) {
                 initQRScanner();
             }
         } catch (e) {
-            console.error('🚨 [DewSecure] 启动二维码扫描器失败:', e);
+            console.error('[DewSecure] 启动二维码扫描器失败:', e);
         }
     }
 
@@ -194,7 +193,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 document.body.style.setProperty('overflow', 'auto', 'important');
                 document.documentElement.style.setProperty('overflow', 'auto', 'important');
             }
-            console.warn('🛡️ [DewSecure] 已动态挂起，还原网页状态。');
+            console.warn('[DewSecure] 已动态挂起，还原网页状态。');
         } else {
             location.reload();
         }
@@ -210,19 +209,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
                 if (res.ok) {
                     state.contentDict = await res.json();
+                    // 仅走私有端口，不再向页面广播 i18n 字典
                     if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                    window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
-                    console.log('🛡️ [DewSecure] 网页端警告栏语言已实时更新');
+                    console.log('[DewSecure] 网页端警告栏语言已实时更新');
                 }
             } catch (e) {
-                console.warn('⚠️ [DewSecure] 语言切换失败', e);
+                console.warn('[DewSecure] 语言切换失败', e);
             }
             sendResponse({ ok: true });
         })();
         return true;
     }
 });
-
-
-
-        
