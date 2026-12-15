@@ -64,7 +64,7 @@ for (const model of candidates) {
     ]);
     const content = raw?.choices?.[0]?.message?.content ?? '';
     console.log('=== TRIAGE MODEL ===\n' + model);
-    console.log('=== TRIAGE CONTENT ===\n' + content);
+    console.log('=== TRIAGE CONTENT === [redacted, ' + content.length + ' chars]');
     out = { model, content, raw };
     used = model;
     break;
