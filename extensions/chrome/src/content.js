@@ -95,8 +95,16 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
 
         let __wlHit = false;
         try {
-            const __wlGet = await chrome.storage.local.get('dewsecure_settings');
-            const __wlSet = __wlGet.dewsecure_settings || {};
+            if (!globalThis.__DS_SETTINGS_CACHE) {
+                const __g = await chrome.storage.local.get('dewsecure_settings');
+                globalThis.__DS_SETTINGS_CACHE = __g.dewsecure_settings || {};
+                chrome.storage.onChanged.addListener((ch, area) => {
+                    if (area === 'local' && ch.dewsecure_settings) {
+                        globalThis.__DS_SETTINGS_CACHE = ch.dewsecure_settings.newValue || {};
+                    }
+                });
+            }
+            const __wlSet = globalThis.__DS_SETTINGS_CACHE;
             const __wlHost = window.location.hostname;
             const __wlMatch = d => __wlHost === d || __wlHost.endsWith('.' + d);
             if ((__wlSet.whitelist || []).some(__wlMatch) || (__wlSet.tempWhitelist || []).some(__wlMatch)) {
@@ -126,24 +134,45 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 };
                 if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_SETTINGS', settings: safeSettings });
 
-                chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, (r) => {
-                    if (chrome.runtime.lastError || !r?.dict) return;
-                    state.contentDict = r.dict;
-                    if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                });
+                if (window.top === window) {
+                    if (globalThis.__DS_I18N_CACHE) {
+                        state.contentDict = globalThis.__DS_I18N_CACHE;
+                        if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
+                    } else {
+                        chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, (r) => {
+                            if (chrome.runtime.lastError || !r?.dict) return;
+                            globalThis.__DS_I18N_CACHE = r.dict;
+                            state.contentDict = r.dict;
+                            if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
+                        });
+                    }
+                }
 
                 setTimeout(() => {
                     try { analyzePageForPhishing(); } catch (e) { console.warn(e); }
                 }, 1000);
 
-                let timer;
-                const observer = new MutationObserver(() => {
+                let timer, __phishRuns = 0;
+                const __MAX_PHISH_RUNS = 5;
+                const __PHISH_SEL = 'input[type="password"],form,iframe';
+                const __isPhishTrigger = (n) => {
+                    if (!n || n.nodeType !== 1) return false;
+                    if (n.matches && n.matches(__PHISH_SEL)) return true;
+                    if (n.style && n.style.position === 'fixed' && n.offsetWidth > 300 && n.offsetHeight > 200) return true;
+                    return false;
+                };
+                const observer = new MutationObserver((muts) => {
+                    if (__phishRuns >= __MAX_PHISH_RUNS) { observer.disconnect(); return; }
+                    let hit = false;
+                    for (const m of muts) {
+                        for (const n of m.addedNodes) { if (__isPhishTrigger(n)) { hit = true; break; } }
+                        if (hit) break;
+                    }
+                    if (!hit) return;
                     clearTimeout(timer);
                     timer = setTimeout(() => {
-                        try {
-                            checkBitB();
-                            analyzePageForPhishing();
-                        } catch (e) {}
+                        __phishRuns++;
+                        try { checkBitB(); analyzePageForPhishing(); } catch (e) {}
                     }, 500);
                 });
                 observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -168,15 +197,21 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                     }
                 }, 100);
 
-                if (!shouldSkipQR) {
-                    initQRScanner();
+                if (!shouldSkipQR && settings && settings.qrEnabled !== false &&
+                    (document.querySelector('img,canvas'))) {
+                    (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => {
+                        if (!globalThis.__DS_QR_INITED) { globalThis.__DS_QR_INITED = true; initQRScanner(); }
+                    });
                 }
             });
         } catch(e) {}
 
         try {
-            if (!shouldSkipQR) {
-                initQRScanner();
+            const __qrOn = (globalThis.__DS_SETTINGS_CACHE?.qrEnabled !== false);
+            if (!shouldSkipQR && __qrOn && (document.querySelector('img,canvas'))) {
+                (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => {
+                    if (!globalThis.__DS_QR_INITED) { globalThis.__DS_QR_INITED = true; initQRScanner(); }
+                });
             }
         } catch (e) {
             console.error('[DewSecure] 启动二维码扫描器失败:', e);
