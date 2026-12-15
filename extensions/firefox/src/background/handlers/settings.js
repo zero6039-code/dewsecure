@@ -3,8 +3,6 @@ import { cleanExpiredTempWhitelist } from '../tempWhitelistManager.js';
 import { SIMPLE_KEYS } from './validators.js';
 import { updateDNRRulesets } from './ruleset.js';
 
-const SB_URL = 'https://uvbaioqqjqseapcancvi.supabase.co';
-const SB_KEY = 'sb_publishable_xiiA-yt_jRKkzRdkYkoWJA_CVZjNjq8';
 
 export async function handleGetSettings() {
     let sGet = await getSettings();

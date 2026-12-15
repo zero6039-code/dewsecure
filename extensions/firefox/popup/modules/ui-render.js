@@ -62,8 +62,8 @@ export async function renderTodayLogs() {
         const { dewsecure_logs: logs, dewsecure_stats: stats } = await chrome.storage.local.get(['dewsecure_logs', 'dewsecure_stats']);
         const todayLogs = (logs || []).filter(l => new Date(l.ts).toDateString() === new Date().toDateString());
         
+        // 🌟 强制对齐：顶部数字直接取当前实际渲染的日志条数，确保与列表绝对一致
         let count = todayLogs.length;
-        if (stats && stats.date === new Date().toDateString() && stats.todayBlocked > 0) count = stats.todayBlocked;
         
         const badge = document.getElementById('logCountBadge');
         if (badge) badge.textContent = `${count} ${window.t("log_items") || "items"}`;
@@ -133,14 +133,7 @@ export async function renderTotalStats() {
     const totalEl = document.getElementById('totalStatsValue');
     if (totalEl) totalEl.textContent = totalBlocked;
 
-    const domainCounts = {};
-    logs.forEach(log => {
-        const d = extractDomain(log);
-        if (d && d !== '未知') {
-            domainCounts[d] = (domainCounts[d] || 0) + 1;
-        }
-    });
-
+    const domainCounts = statsRes.dewsecure_stats?.domainStats || {};
     const topDomains = Object.entries(domainCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
     const list = document.getElementById('topDomainsList');
     if (!list) return;

@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ 通報済みです。24時間後にお試しください",
   "feedback_failed": "❌ 送信に失敗しました",
   "feedback_false": "😡 誤ブロック",
-  "feedback_hint": "フィードバックは匿名でAIの進化に役立ちます",
+  "feedback_hint": "問題を見つけましたか？\n広告の漏れや誤ブロックを見つけた場合、\n要素を右クリック → DewSecure → 「レポートの漏れ」/「誤ブロック」→ 送信。\n🔒 匿名化されたDOMスナップショットのみを収集します。個人データは一切収集しません。チームが手動でレポートを確認し、エンジンを最適化します。",
   "feedback_missed": "😤 広告の見逃し",
   "feedback_submitting": "⏳ 送信中...",
   "feedback_thanks": "✅ フィードバックありがとうございます！",
@@ -66,7 +66,7 @@
   "footer_terms": "利用規約",
   "footer_text": "コアエンジンはオープンソース、データは絶対に外部に漏れません。",
   "group_belong": "グループ",
-  "intel_warning_desc": "このドメインは世界的な脅威インテリジェンスネットワークにより悪意のあるフィッシングやマルウェアとして確認されています。DewSecure PRO が強制的にブロックしました。",
+  "intel_warning_desc": "このドメインは世界的な脅威インテリジェンスネットワークにより悪意のあるフィッシングやマルウェアとして確認されています。DewSecure が強制的にブロックしました。",
   "intel_warning_title": "⛔ リアルタイム脅威インテリジェンスによりブロックされました",
   "leak_btn": "了解しました",
   "leak_desc": "このページはパスワードをサードパーティのサーバー（{host}）に送信しようとしましたが、ブロックされました。",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "URLのユーザー情報スプーフィング",
   "warn_reasons_title": "検出理由:",
   "warn_title_affiliate": "悪意のあるプロモーションリンクをブロックしました",
-  "btn_support": "サポート",
-  "support_title": "開発者を支援",
-  "support_desc": "このツールは独立した開発者によって維持されています。役に立ったら、コーヒーをご馳走してサポートしてください！",
+  "btn_support": "コーヒーをおごる",
+  "support_title": "開発者を支援する",
+  "support_desc": "このツールは個人開発者によって維持されています。役に立ったら、コーヒーをご馳走してください！",
   "btn_cancel": "キャンセル",
-  "nav_protect": "保護"
+  "nav_protect": "保護",
+  "btnsupport": "コーヒーをおごる"
 }

@@ -242,24 +242,6 @@ def mark_feedbacks_as_processed():
         "Prefer": "return=minimal"
     }
     
-    try:
-        # 🛡️ M1 修复：这里使用时间戳过滤（假设拉取逻辑是在 1 小时前），防止把刚提交的新数据误标记
-        # 注意：如果服务端支持，最好使用 ID 列表更新。这里采用简单的时间窗口作为后备方案。
-        import datetime
-        an_hour_ago = (datetime.datetime.utcnow() - datetime.timedelta(hours=1)).isoformat() + "Z"
-        
-        # 批量更新（只更新早于 1 小时前提交的 pending 数据）
-        res = requests.patch(
-            f"{supabase_url}/rest/v1/reports?status=eq.pending&created_at=lte.{an_hour_ago}",
-            headers=headers,
-            json={"status": "processed"},
-            timeout=30
-        )
-        res.raise_for_status()
-        print("✅ 状态标记完成，下次不会重复训练这批数据！")
-    except Exception as e:
-        print(f"❌ 标记状态失败: {e}")
-
 def fetch_supabase_feedbacks():
     """从 Supabase 获取有效反馈数据"""
     supabase_url = os.environ.get("SUPABASE_URL")

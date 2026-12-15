@@ -2,9 +2,8 @@ import { getSettings, LOG_KEY } from '../settings.js';
 import { recordBlock, getMatchedStats } from '../stats.js';
 import { cleanExpiredTempWhitelist } from '../tempWhitelistManager.js';
 import { isValidWhitelistDomain, getETLD1 } from './validators.js';
+import { getInstallationId } from '../../anonymousDevice.js';
 
-const SB_URL = 'https://uvbaioqqjqseapcancvi.supabase.co';
-const SB_KEY = 'sb_publishable_xiiA-yt_jRKkzRdkYkoWJA_CVZjNjq8';
 
 export async function handleDomAdHidden(message) {
     try {
@@ -45,13 +44,28 @@ export async function handleReportFeedback(message) {
         if (host === chrome.runtime.id || !host.includes('.')) return { ok: false, error: 'Invalid domain' };
         if (!isValidWhitelistDomain(getETLD1(host))) return { ok: false, error: 'Invalid domain' };
         const domainOnly = getETLD1(host);
-        const userId = null;
-        const authHeader = `Bearer ${SB_KEY}`;
-        const res = await fetch(`${SB_URL}/rest/v1/reports`, {
-            method: 'POST',
-            headers: { 'apikey': SB_KEY, 'Authorization': authHeader, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ user_id: userId, report_type: message.feedbackType === 'missed' ? 'false_negative' : 'false_positive', url: `https://${domainOnly}`, domain: domainOnly, description: domainOnly, category: 'ai_feedback' })
-        });
+        const anonymousId = await getInstallationId();
+        // 严格按 supabase/functions/submit-report/validate.ts 契约构造
+        const type = message.feedbackType === 'missed' ? 'missed' : 'false_block';
+        const report_shape = type === 'missed'
+            ? { rules: [{ type: 'block_domain', domain: domainOnly }] }
+            : { symptoms: ['blocked_page'], matched: [] };
+
+        const res = await fetch(
+            `https://uvbaioqqjqseapcancvi.supabase.co/functions/v1/submit-report`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    v: 2,
+                    userConfirmed: true,
+                    anonymous_id: anonymousId,
+                    domain: domainOnly,
+                    type,
+                    report_shape,
+                }),
+            }
+        );
         return { ok: res.ok };
     } catch (err) { return { ok: false }; }
 }

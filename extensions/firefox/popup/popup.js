@@ -148,15 +148,41 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
 
 
 // 🌟 动态注入版本号
+
+
+
 document.addEventListener('DOMContentLoaded', () => {
     const version = chrome.runtime.getManifest().version;
     const mainView = document.getElementById('mainView');
-    if (mainView && !document.getElementById('dew-version')) {
-        const verDiv = document.createElement('div');
-        verDiv.id = 'dew-version';
-        // 字体加大到 12px，加粗，居中，并设置底部 margin 防止被 bottom-nav 遮挡
-        verDiv.style.cssText = 'font-size: 12px; color: #9ca3af; text-align: center; width: 100%; margin-top: 16px; margin-bottom: 70px; font-weight: 500;';
-        verDiv.textContent = 'Version ' + version;
-        mainView.appendChild(verDiv);
+    
+    if (mainView && !document.getElementById('dew-footer-container')) {
+        const footer = document.createElement('div');
+        footer.id = 'dew-footer-container';
+        footer.style.cssText = 'display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: 16px; margin-bottom: 70px;';
+
+        footer.innerHTML = `
+            <div style="margin-bottom: 8px; text-align: center; width: 100%; display: flex; justify-content: center;">
+                <button id="supportBtn" class="support-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 20px; border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.6); color: #4b5563; font-size: 12px; cursor: pointer; font-weight: 600; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+                    <span style="font-size: 14px; color: #ef4444;">🩵</span> <span data-i18n="btnsupport">Buy me a coffee</span>
+                </button>
+            </div>
+            <div id="dew-version" style="font-size: 12px; color: #9ca3af; font-weight: 500;">Version ${version}</div>
+        `;
+        mainView.appendChild(footer);
+
+        if (typeof window.applyI18n === 'function') {
+            window.applyI18n();
+        }
+
+        const supportBtn = document.getElementById('supportBtn');
+        const supportModal = document.getElementById('supportModal');
+        const closeSupportModal = document.getElementById('closeSupportModal');
+        
+        if (supportBtn && supportModal) {
+            supportBtn.addEventListener('click', () => supportModal.classList.add('active'));
+            if (closeSupportModal) closeSupportModal.addEventListener('click', () => supportModal.classList.remove('active'));
+            supportModal.addEventListener('click', (e) => { if (e.target === supportModal) supportModal.classList.remove('active'); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && supportModal.classList.contains('active')) supportModal.classList.remove('active'); });
+        }
     }
 });

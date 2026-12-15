@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             p.removeAttribute('data-i18n');
         }
     } else if (type === 'intel') {
-        document.title = "DewSecure PRO - Threat Blocked";
+        document.title = "DewSecure - Threat Blocked";
         const proTip = document.getElementById('pro-tip');
         if (proTip) proTip.style.display = 'none';
 

@@ -14,19 +14,17 @@ DewSecure is a user-side **Content Optimization and Security Engine** powered by
 ## ✨ Key Features
 - 🤖 **AI-Driven Interception**: Moving beyond manual filter lists to semantic URL classification.
 - 🔒 **Federated Learning**: Continuous model improvement without compromising user privacy.
-- 🚀 **Lightweight & Blazing Fast**: INT8 model < 50KB, parameter count < 1M, inference latency < 5ms.
+- 🚀 **Lightweight & Blazing Fast**: On-device classifiers (logistic regression + LightGBM), inference latency < 5ms.
 - 🛡️ **Dual-Engine Architecture**:
   - *Rule-based Layer*: 110,000+ high-efficiency DNR rules compiled into an ultra-fast **FST (Finite State Transducer)** for microsecond-level lookups.
   - *AI Layer*: Deep learning for zero-day threats and unknown trackers.
 - 🌍 **Cross-Platform**: System-wide protection on **Android**, plus Chrome / Firefox / Edge / Opera extensions.
-- 💰 **Affordable**: Premium tier at $11.99/year (less than $1/month).
 
-*(Free = Clean browsing in the browser. Premium = System-wide security on Android).*
 
 ## 🏗️ System Architecture & Tech Stack
 - **Android Client (Kotlin + Rust)**:
   - **smoltcp Transparent Proxy**: Bypasses the system VPN bottlenecks with a custom user-space TCP/IP stack, achieving zero-copy, high-concurrency TUN packet processing.
-  - **Commercial-Grade Security**: Supabase Auth integration, live Pro entitlements sync, Ed25519 signature verification, and instant OTA model hot-swapping.
+  - **Commercial-Grade Security**: Ed25519 signature verification and instant OTA model hot-swapping over static CDN.
   - **Seamless OAuth**: Chrome Custom Tabs with clean task-stack management for a closed-loop login experience.
 - **Browser Extensions (MV3 + On-device ONNX)**: Lightweight WebAssembly/JS implementations sharing the exact same AI weights and DNR rulesets.
 - **Cloud Pipeline (GitHub Actions + Cloudflare R2)**: Daily automated model training, quantization, signing, and secure CDN deployment.
@@ -54,5 +52,5 @@ dewsecure/
 └── docs/         # Architecture & API documentation
 
 ## 🚀 CI/CD & Automation
-- **Daily Model Training**: Automated pipeline extracting latest threat intel, INT8 quantization, Ed25519 signing, Golden Set validation, and deployment to Cloudflare R2 for client-side OTA updates.
+- **Daily Model Training**: Automated pipeline extracting latest threat intel, Ed25519 signing, Golden Set validation, and deployment to Cloudflare R2 (public static CDN) for client-side OTA updates.
 - **Automated Release**: Multi-browser zip generation via tagging.

@@ -24,8 +24,6 @@ import { purgeExpiredTempAllow } from './background/tempWhitelistManager.js';
 import { restoreSessionRules } from './background/dnr.js';
 import { initThreatFilter } from './background/threatIntel.js';
 import { initIntelReporter } from './background/intelReporter.js';
-import { initByok } from './background/byok/background.js';
-
 // 拆分出的初始化模块
 import { initMessaging } from './background/messaging.js';
 import { initNavigation } from './background/navigation.js';
@@ -72,7 +70,6 @@ initIntelReporter(); // 🚀 启动静默情报上报服务
 
 // 拆分模块初始化
 initMessaging();   // 内部消息 + 外部消息路由
-initByok();         // BYOK 右键入口 + 快照骨架
 initNavigation();  // tabs.onUpdated AI 检测 + webNavigation 钓鱼拦截
 initDownloads();   // 下载守卫
 initDevice();      // 设备上报 + Firefox 侧边栏
@@ -104,19 +101,5 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // 🌟 暴露全局测试函数，方便在 Service Worker 控制台直接调用
-self.testModelUpdate = async () => {
-    console.log("=== 开始手动触发模型更新 ===");
-    const res = await checkAndUpdateModel();
-    console.log("=== 模型更新最终结果 ===");
-    console.log(res);
-    return res;
-};
 
 // 🌟 暴露全局 Phish 模型测试函数
-self.testPhishModelUpdate = async () => {
-    console.log("=== 开始手动触发 Phish 模型更新 ===");
-    const res = await checkAndUpdatePhishModel({ force: true });
-    console.log("=== Phish 模型更新最终结果 ===");
-    console.log(res);
-    return res;
-};

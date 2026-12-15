@@ -9,7 +9,8 @@ const DB_NAME = 'dewsecure_models';
 const DB_VERSION = 1;
 const STORE_NAME = 'models';
 const CACHE_META_KEY = 'latest_meta';
-const WORKER_API_URL = 'https://api.dewsecure.com/api'
+// TODO(audit): 待确认 R2 公网静态 CDN 域名后替换下面常量；审计要求改静态直链
+const MODEL_CDN_BASE = 'https://api.dewsecure.com/api' // placeholder
 
 let dbPromise = null;
 function openDB() {
@@ -93,7 +94,7 @@ export async function checkAndUpdateModel() {
         }
 
         console.log('[ModelManager] 📥 请求云端验证授权并下载模型...');
-        const doFetch = () => fetch(`${WORKER_API_URL}/download-model?format=json`, {
+        const doFetch = () => fetch(`${MODEL_CDN_BASE}/download-model?format=json`, {
             headers: { 'X-Device-Token': deviceToken },
             cache: 'no-store'
         });

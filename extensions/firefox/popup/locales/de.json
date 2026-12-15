@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ Bereits gemeldet, bitte warte 24h",
   "feedback_failed": "❌ Senden fehlgeschlagen",
   "feedback_false": "😡 Falsche Blockierung",
-  "feedback_hint": "Feedback ist anonym und hilft der KI bei der Weiterentwicklung",
+  "feedback_hint": "Ein Problem gefunden?\nWenn Sie eine fehlende Anzeige oder einen falschen Block bemerken,\nRechtsklick auf das Element → DewSecure → Fehlenden melden / Falsch blockiert → Senden.\n🔒 Wir sammeln nur anonymisierte DOM-Snapshots. Es werden niemals persönliche Daten gesammelt. Unser Team überprüft Ihren Bericht manuell, um die Engine zu optimieren.",
   "feedback_missed": "😤 Übersehene Werbung",
   "feedback_submitting": "⏳ Wird gesendet...",
   "feedback_thanks": "✅ Vielen Dank für Ihr Feedback!",
@@ -66,7 +66,7 @@
   "footer_terms": "Nutzungsbedingungen",
   "footer_text": "Kern-Engine Open Source, Daten verlassen niemals das Haus.",
   "group_belong": "Gruppe",
-  "intel_warning_desc": "Diese Domain wurde als bösartige Quelle identifiziert. DewSecure PRO hat den Zugriff blockiert.",
+  "intel_warning_desc": "Diese Domain wurde als bösartige Quelle identifiziert. DewSecure hat den Zugriff blockiert.",
   "intel_warning_title": "⛔ Blockiert durch Echtzeit-Bedrohungsintelligenz",
   "leak_btn": "Verstanden",
   "leak_desc": "Diese Seite hat versucht, Ihr Passwort an einen Drittserver ({host}) zu senden, was blockiert wurde.",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "Benutzerinfo-Spoofing in der URL",
   "warn_reasons_title": "Erkennungsgründe:",
   "warn_title_affiliate": "Bösartiger Werbelink blockiert",
-  "btn_support": "Unterstützen",
-  "support_title": "Entwickler unterstützen",
-  "support_desc": "Dieses Tool wird von einem unabhängigen Entwickler gepflegt. Wenn du es nützlich findest und deine Unterstützung zeigen möchtest, kannst du mir einen Kaffee spendieren!",
+  "btn_support": "Spendier mir einen Kaffee",
+  "support_title": "Unterstütze den Entwickler",
+  "support_desc": "Dieses Tool wird von einem unabhängigen Entwickler gepflegt. Wenn es dir hilft, spendier mir einen Kaffee!",
   "btn_cancel": "Abbrechen",
-  "nav_protect": "Schutz"
+  "nav_protect": "Schutz",
+  "btnsupport": "Spendier mir einen Kaffee"
 }

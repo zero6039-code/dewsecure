@@ -20,7 +20,7 @@ This document explains how to build the DewSecure Chrome/Edge/Opera extension fr
    cd extensions/chrome
    npm install
 Build the Extension
-Run the build script. This will bundle the JS files using esbuild, copy static assets (rules, locales, wasm), and apply code obfuscation.
+Run the build script. This will bundle the JS files using esbuild, copy static assets (rules, locales, wasm).
 
 bash
 npm run build
@@ -33,8 +33,6 @@ bash
 cd dist
 zip -r ../../releases/chrome/DewSecure-vX.X.X.zip . -x "_metadata/*" -x "*.bak*" -x "*.map" -x "*.md"
 Code Obfuscation Policy
-We use javascript-obfuscator during the build process. This is strictly for protecting our proprietary subscription verification logic and AI model weights from reverse engineering.
-The core ad-blocking and privacy protection engine is fully transparent. Our rulesets are standard EasyList/EasyPrivacy formats.
 
 Remote Code Clarification
 The extension does not execute remote code. It fetches .onnx files (AI model weights) from our Cloudflare R2 bucket for local on-device inference via ONNX Runtime Web. These are static data files, not JavaScript.

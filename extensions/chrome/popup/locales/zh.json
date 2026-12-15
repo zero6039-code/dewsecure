@@ -66,7 +66,7 @@
   "footer_terms": "服务条款",
   "footer_text": "核心引擎开源，数据绝不出户。",
   "group_belong": "所属",
-  "intel_warning_desc": "该域名已被全球威胁情报网络确认为恶意钓鱼、病毒投放或诈骗源。DewSecure Real-time Threat Intel PRO 已为您强制阻断，保护您的资产安全。",
+  "intel_warning_desc": "该域名已被全球威胁情报网络确认为恶意钓鱼、病毒投放或诈骗源。DewSecure Real-time Threat Intel 已为您强制阻断，保护您的资产安全。",
   "intel_warning_title": "⛔ 实时威胁情报已阻断该域名",
   "leak_btn": "知道了",
   "leak_desc": "此页面试图将您的密码发送到第三方服务器（{host}），已被安全引擎阻断。",
