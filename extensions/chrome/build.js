@@ -117,6 +117,15 @@ function copyStatic() {
     if (fs.existsSync(metaDir)) {
         fs.rmSync(metaDir, { recursive: true, force: true });
     }
+        // 复制 _locales（幂等，供任何调用方）
+        const localesSrc = path.join('_locales');
+        const localesDest = path.join('dist', '_locales');
+        if (fs.existsSync(localesSrc)) {
+            fs.mkdirSync('dist', { recursive: true });
+            fs.rmSync(localesDest, { recursive: true, force: true });
+            fs.cpSync(localesSrc, localesDest, { recursive: true });
+            console.log('✅ _locales 已拷贝到 dist');
+        }
 
     console.log('Build complete!');
 }

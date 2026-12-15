@@ -1,4 +1,7 @@
 import { validateRule } from './ruleSchema.ts';
+import { normalizeHost, regDomain } from './host.ts';
+
+const NEVER_BLOCK = new Set(['google.com','gstatic.com','googleapis.com','cloudflare.com','jsdelivr.net','cdnjs.com','unpkg.com','akamaihd.net','amazonaws.com','fastly.net','githubusercontent.com','microsoft.com','apple.com']);
 
 export function validateReport(body: any) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'Invalid body' };
@@ -6,9 +9,10 @@ export function validateReport(body: any) {
   if (body.userConfirmed !== true) return { ok: false, error: 'User must confirm' };
   if (!body.anonymous_id) return { ok: false, error: 'Missing anonymous_id' };
   if (!body.domain) return { ok: false, error: 'Missing domain' };
-  
-  // 域名格式校验
-  if (isInvalidDomain(body.domain)) return { ok: false, error: 'Invalid domain' };
+
+  const host = normalizeHost(body.domain);
+  if (!host) return { ok: false, error: 'Invalid domain' };
+  body.domain = host;
 
   const shape = body.report_shape || {};
 
@@ -16,6 +20,15 @@ export function validateReport(body: any) {
     if (!shape.rules || !Array.isArray(shape.rules)) return { ok: false, error: 'Missing rules for missed' };
     for (const rule of shape.rules) {
       if (!validateRule(rule)) return { ok: false, error: 'Invalid rule schema' };
+      if (rule.type === 'block_domain') {
+        const rh = normalizeHost(rule.domain);
+        if (!rh) return { ok: false, error: 'Invalid rule domain' };
+        rule.domain = rh;
+        const rd = regDomain(rh);
+        if (rd && (NEVER_BLOCK.has(rd) || rd === regDomain(host))) {
+          return { ok: false, error: 'Blocked target domain' };
+        }
+      }
     }
   } else if (body.type === 'false_block') {
     if (shape.rules || shape.snapshot) return { ok: false, error: 'False block should not contain rules or snapshot' };
@@ -27,17 +40,10 @@ export function validateReport(body: any) {
     if ((!matched || matched.length === 0) && !symptoms.includes('blocked_page')) return { ok: false, error: 'Need matched rules or blocked_page' };
   } else return { ok: false, error: 'Invalid type' };
 
-  // 路径校验
   if (shape.path) {
     const p = shape.path.toLowerCase();
     if (p.includes('..') || p.includes('%2e')) return { ok: false, error: 'Invalid path' };
   }
 
   return { ok: true };
-}
-
-function isInvalidDomain(domain: string) {
-  if (/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(domain)) return true;
-  if (domain === 'localhost' || domain.endsWith('.local') || domain.endsWith('.internal')) return true;
-  return false;
 }
