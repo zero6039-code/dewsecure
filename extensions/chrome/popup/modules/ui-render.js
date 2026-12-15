@@ -92,8 +92,8 @@ export async function renderTodayLogs() {
                 const rTime = new Date(r.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 // 使用单行截断代替硬换行，防止长链接变成一坨乱码
                 return `<div class="logs-url-row">
-                    <span class="logs-url-text" title="${r.url || ''}">${r.url || '未知路径'}</span>
-                    <span class="logs-url-time">${rTime}</span>
+                    <span class="logs-url-text" title="${escapeHTML(r.url || '')}">${escapeHTML(r.url || '未知路径')}</span>
+                    <span class="logs-url-time">${escapeHTML(rTime)}</span>
                 </div>`;
             }).join('');
 
@@ -102,12 +102,12 @@ export async function renderTodayLogs() {
                 <summary class="logs-summary">
                     <div class="logs-summary-content">
                         <div style="flex: 1; overflow: hidden;">
-                            <div class="logs-domain">${domain}</div>
-                            <div class="logs-type">${firstRecord.type || 'dnr'}</div>
+                            <div class="logs-domain">${escapeHTML(domain)}</div>
+                            <div class="logs-type">${escapeHTML(firstRecord.type || 'dnr')}</div>
                         </div>
                         <div class="logs-meta">
                             <span class="logs-badge">${records.length} ${window.t("log_times") || 'times'}</span>
-                            <span class="logs-time">${time}</span>
+                            <span class="logs-time">${escapeHTML(time)}</span>
                         </div>
                     </div>
                 </summary>
@@ -263,8 +263,8 @@ export async function renderSavings() {
         listContainer.innerHTML = groupedList.map(item => `
             <div class="savings-list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(0,0,0,0.06); transition: background 0.2s; box-sizing: border-box; width: 100%;">
                 <div style="flex: 1; overflow: hidden;">
-                    <div class="saving-domain" style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.domain}</div>
-                    <div class="saving-time" style="font-size: 11px; margin-top: 2px;">${item.latestTime} · ${item.count} ${window.t('log_times') || 'times'}</div>
+                    <div class="saving-domain" style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(item.domain)}</div>
+                    <div class="saving-time" style="font-size: 11px; margin-top: 2px;">${escapeHTML(item.latestTime)} · ${item.count} ${window.t('log_times') || 'times'}</div>
                 </div>
                 <div style="font-size: 13px; font-weight: 700; color: #10b981; margin-left: 10px;">
                     - ${formatBytes(item.bytes)}
