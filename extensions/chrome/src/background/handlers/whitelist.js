@@ -27,13 +27,13 @@ export async function handleAddTempWhitelist(message) {
             settings = await cleanExpiredTempWhitelist(settings);
             if (!settings.tempWhitelistExpiry) settings.tempWhitelistExpiry = {};
             if (!settings.tempWhitelist.includes(message.domain)) settings.tempWhitelist.push(message.domain);
-            settings.tempWhitelistExpiry[message.domain] = Date.now() + 24 * 60 * 60 * 1000;
+            settings.tempWhitelistExpiry[message.domain] = Date.now() + 10 * 60 * 1000;
             await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
             if (message.domain === 'dewsecure.com' || message.domain.endsWith('.dewsecure.com')) return { ok: true };
             const ruleId = await getOrCreateRuleIdUnsafe(message.domain);
             await chrome.declarativeNetRequest.updateSessionRules({
                 removeRuleIds: [ruleId],
-                addRules: [{ id: ruleId, priority: 2147483647, action: { type: 'allow' }, condition: { requestDomains: [message.domain], resourceTypes: ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest", "ping", "csp_report", "media", "websocket", "webtransport", "webbundle", "other"] } }]
+                addRules: [{ id: ruleId, priority: 2147483647, action: { type: 'allow' }, condition: { requestDomains: [message.domain], resourceTypes: ["main_frame"] } }]
             });
             return { ok: true };
         } catch (e) { return { ok: false, error: e.message }; }

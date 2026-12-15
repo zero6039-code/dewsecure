@@ -1,3 +1,4 @@
+if (window.top !== window.self) { document.documentElement.replaceChildren(); throw new Error("framed"); }
 // 🌟 全局初始化
 document.addEventListener('DOMContentLoaded', async () => {
     const params = new URLSearchParams(window.location.search);
@@ -236,3 +237,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 });
+
+// PATCH: intel type requires typing domain to confirm bypass
+(function () {
+  if (new URLSearchParams(location.search).get('type') !== 'intel') return;
+  var dom = (new URLSearchParams(location.search).get('domain') || '').trim().toLowerCase();
+  var confirmed = false;
+  document.addEventListener('click', function (e) {
+    if (confirmed) return;
+    var t = e.target && e.target.closest && e.target.closest('button, a');
+    if (!t) return;
+    var id = (t.id || '').toLowerCase();
+    var txt = (t.textContent || '').trim();
+    var isProceed = /proceed|continue|ignore|bypass|继续|忽略|放行/i.test(txt)
+      || id === 'proceed' || id === 'btn-continue' || id === 'btnproceed' || id === 'btn-proceed' || id === 'ignore-risk';
+    if (!isProceed) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var typed = window.prompt('Known malicious site. Type "' + dom + '" to bypass:');
+    if (typed && typed.trim().toLowerCase() === dom) {
+      confirmed = true;
+      t.click();
+    } else {
+      window.alert('Domain mismatch. Bypass cancelled.');
+    }
+  }, true);
+})();
