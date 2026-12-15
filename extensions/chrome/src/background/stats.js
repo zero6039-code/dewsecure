@@ -6,6 +6,7 @@ let domainStats = {};
 let memoryLogs = [];
 let loadPromise = null;
 let saveTimeout = null;
+let logSaveTimeout = null;
 
 async function ensureLoaded() {
     if (loadPromise) return loadPromise;
@@ -23,7 +24,7 @@ async function ensureLoaded() {
 
         // 🌟 强制一致性检查：如果 domainStats 总和远小于历史总拦截，说明旧数据存在丢失，强制从 logs 重建
         const currentDomainSum = memoryStats.domainStats ? Object.values(memoryStats.domainStats).reduce((a, b) => a + b, 0) : 0;
-        
+
         if (!memoryStats.domainStats || currentDomainSum < memoryStats.totalBlocked) {
             if (memoryLogs.length > 0) {
                 memoryStats.domainStats = {};
@@ -45,18 +46,34 @@ async function ensureLoaded() {
     return loadPromise;
 }
 
+// 聚合计数：5s 节流（轻量）
 function scheduleSave() {
     if (saveTimeout) return;
     saveTimeout = setTimeout(async () => {
         saveTimeout = null;
         await chrome.storage.local.set({
-            [STATS_KEY]: { ...memoryStats, domainStats },
-            [LOG_KEY]: memoryLogs
+            [STATS_KEY]: { ...memoryStats, domainStats }
         });
     }, 5000);
 }
 
+// 日志：60s 低频落盘，避免 5000 条日志每 5s 写回
+function scheduleLogSave() {
+    if (logSaveTimeout) return;
+    logSaveTimeout = setTimeout(async () => {
+        logSaveTimeout = null;
+        await chrome.storage.local.set({ [LOG_KEY]: memoryLogs });
+    }, 60000);
+}
+
 export function initStatsListener() {
+    // 0. SW 休眠前落盘日志（兜底，避免内存日志丢失）
+    if (chrome.runtime?.onSuspend) {
+        chrome.runtime.onSuspend.addListener(() => {
+            chrome.storage.local.set({ [LOG_KEY]: memoryLogs }).catch(() => {});
+        });
+    }
+
     // 1. 角标接管（所有平台）
     if (chrome.declarativeNetRequest?.setExtensionActionOptions) {
         chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true }).catch(() => {});
@@ -88,13 +105,14 @@ export function initStatsListener() {
                 const sess = await chrome.storage.session.get(['dnrStatCursor', 'dnrLastFetch']);
                 let statCursor = sess.dnrStatCursor || 0;
                 const lastFetch = sess.dnrLastFetch || 0;
-                
-                if (Date.now() - lastFetch < 5000) return;
+
+                // 节流 5s → 30s：远离 20 次/10min 配额墙
+                if (Date.now() - lastFetch < 30000) return;
                 await chrome.storage.session.set({ dnrLastFetch: Date.now() });
 
                 const queryTime = Date.now();
                 const matched = await chrome.declarativeNetRequest.getMatchedRules({ minTimeStamp: statCursor + 1 });
-                
+
                 // 无论是否有匹配，都先推进游标到查询时间，防止空窗期漏算
                 await chrome.storage.session.set({ dnrStatCursor: queryTime });
 
@@ -105,11 +123,18 @@ export function initStatsListener() {
                     await ensureLoaded();
                     const todayStr = new Date().toDateString();
 
+                    // O(1) 去重：本轮已见 URL 缓存（替换原 O(n²) 的 memoryLogs.some）
+                    const recentUrls = new Set();
+                    for (const l of memoryLogs) {
+                        if (l.ts >= statCursor) recentUrls.add(l.url);
+                    }
                     const newRulesMatched = matched.rulesMatchedInfo.filter(info => {
                         if (!isBlockRule(info.rule || {})) return false;
                         const url = info.request?.url;
                         if (!url || url.includes('dewsecure.com')) return false;
-                        return !memoryLogs.some(l => l.url === url && l.ts >= statCursor);
+                        if (recentUrls.has(url)) return false;
+                        recentUrls.add(url);
+                        return true;
                     });
 
                     if (newRulesMatched.length > 0) {
@@ -117,17 +142,18 @@ export function initStatsListener() {
                         memoryStats.todayBlocked += newRulesMatched.length;
 
                         newRulesMatched.forEach(info => {
-      const url = info.request.url;
-      let domain = '未知';
-      try { domain = new URL(url).hostname; } catch (e) {}
-      if (domain !== '未知') {
-          domainStats[domain] = (domainStats[domain] || 0) + 1;
-      }
-      memoryLogs.push({ domain, url, type: 'dnr-intercept', date: todayStr, ts: Date.now() });
-  });
+                            const url = info.request.url;
+                            let domain = '未知';
+                            try { domain = new URL(url).hostname; } catch (e) {}
+                            if (domain !== '未知') {
+                                domainStats[domain] = (domainStats[domain] || 0) + 1;
+                            }
+                            memoryLogs.push({ domain, url, type: 'dnr-intercept', date: todayStr, ts: Date.now() });
+                        });
 
                         if (memoryLogs.length > 5000) memoryLogs.splice(0, memoryLogs.length - 5000);
                         scheduleSave();
+                        scheduleLogSave();
 
                         const details = newRulesMatched.map(info => ({
                             domain: (() => { try { return new URL(info.request.url).hostname; } catch { return '未知'; } })(),
@@ -197,6 +223,7 @@ export async function recordBlock(url, type) {
     }
 
     scheduleSave();
+    scheduleLogSave();
     // 🛡️ 修复: 同步记录流量节省，防止 recordBlock 提前消耗日志导致 addSavings 饿死
     addSavings(1, [{ domain, url, type }]).catch(e => console.warn('Savings error:', e));
 }
