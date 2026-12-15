@@ -66,7 +66,7 @@
   "footer_terms": "Términos de servicio",
   "footer_text": "Motor principal de código abierto, los datos nunca salen de casa.",
   "group_belong": "Grupo",
-  "intel_warning_desc": "Este dominio ha sido identificado como una fuente maliciosa por la red global de inteligencia. DewSecure PRO ha bloqueado el acceso.",
+  "intel_warning_desc": "Este dominio ha sido identificado como una fuente maliciosa por la red global de inteligencia. DewSecure ha bloqueado el acceso.",
   "intel_warning_title": "⛔ Bloqueado por Inteligencia de Amenazas",
   "leak_btn": "Entendido",
   "leak_desc": "Esta página intentó enviar su contraseña a un servidor de terceros ({host}), lo cual ha sido bloqueado.",

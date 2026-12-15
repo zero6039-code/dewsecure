@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ Sudah dilaporkan, sila tunggu 24j",
   "feedback_failed": "❌ Gagal dihantar",
   "feedback_false": "😡 Sekatan Palsu",
-  "feedback_hint": "Maklum balas adalah tanpa nama dan membantu AI berkembang",
+  "feedback_hint": "Menemui masalah?\nJika anda melihat iklan terlepas atau salah blok,\nKlik kanan elemen → DewSecure → Lapor Terlepas / Salah Blok → Hantar.\n🔒 Kami hanya mengumpulkan coretan DOM tanpa nama. Tiada data peribadi yang dikumpulkan. Pasukan kami akan menyemak laporan anda secara manual untuk mengoptimumkan enjin.",
   "feedback_missed": "😤 Iklan Terlepas",
   "feedback_submitting": "⏳ Menghantar...",
   "feedback_thanks": "✅ Terima kasih atas maklum balas anda!",
@@ -66,7 +66,7 @@
   "footer_terms": "Terma Perkhidmatan",
   "footer_text": "Enjin teras sumber terbuka, data tidak pernah meninggalkan rumah.",
   "group_belong": "Kumpulan",
-  "intel_warning_desc": "Domain ini telah dikenal pasti sebagai sumber berniat jahat oleh rangkaian perisikan ancaman global. DewSecure PRO telah menyekatnya untuk melindungi aset anda.",
+  "intel_warning_desc": "Domain ini telah dikenal pasti sebagai sumber berniat jahat oleh rangkaian perisikan ancaman global. DewSecure telah menyekatnya untuk melindungi aset anda.",
   "intel_warning_title": "⛔ Disekat oleh Perisikan Ancaman Masa Nyata",
   "leak_btn": "Faham",
   "leak_desc": "Halaman ini cuba menghantar kata laluan anda ke pelayan pihak ketiga ({host}), yang telah disekat.",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "Penipuan maklumat pengguna dalam URL",
   "warn_reasons_title": "Sebab Pengesanan:",
   "warn_title_affiliate": "Pautan Promosi Berniat Jahat Disekat",
-  "btn_support": "Sokong",
+  "btn_support": "Belanja saya kopi",
   "support_title": "Sokong Pembangun",
-  "support_desc": "Alat ini diselenggarakan oleh pembangun bebas. Jika anda rasa ia berguna dan ingin memberi sokongan, anda boleh belanja saya kopi!",
+  "support_desc": "Alat ini diselenggarakan oleh pembangun bebas. Jika berguna, anda boleh belanja saya kopi!",
   "btn_cancel": "Batal",
-  "nav_protect": "Perlindungan"
+  "nav_protect": "Perlindungan",
+  "btnsupport": "Belanja saya kopi"
 }

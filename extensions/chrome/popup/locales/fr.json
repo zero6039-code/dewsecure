@@ -66,7 +66,7 @@
   "footer_terms": "Conditions d'utilisation",
   "footer_text": "Moteur principal open source, les données ne quittent jamais la maison.",
   "group_belong": "Groupe",
-  "intel_warning_desc": "Ce domaine a été identifié comme une source malveillante. DewSecure PRO a bloqué l'accès.",
+  "intel_warning_desc": "Ce domaine a été identifié comme une source malveillante. DewSecure a bloqué l'accès.",
   "intel_warning_title": "⛔ Bloqué par le Renseignement sur les Menaces",
   "leak_btn": "Compris",
   "leak_desc": "Cette page a tenté d'envoyer votre mot de passe à un serveur tiers ({host}), ce qui a été bloqué.",

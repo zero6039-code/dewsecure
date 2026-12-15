@@ -12,7 +12,8 @@ ed.etc.sha512Sync = (...m) => sha512(ed.etc.concatBytes(...m));
 
 const ED25519_PUBLIC_KEY_HEX = '7b4313716d43e3de7e94e7a6a73a84e88189b56ae6b1c2ff09c31778c286bc64';
 // 🌟 改为统一的受控下载端点
-const WORKER_URL = 'https://api.dewsecure.com/api/download-model?type=phish'
+// TODO(audit): 待确认 R2 公网静态 CDN 域名后替换
+const PHISH_MODEL_CDN_URL = 'https://api.dewsecure.com/api/download-model?type=phish' // placeholder
 
 export async function checkAndUpdatePhishModel({ force = false } = {}) {
     try {
@@ -38,7 +39,7 @@ export async function checkAndUpdatePhishModel({ force = false } = {}) {
 
         if (phish_model_etag) headers['If-None-Match'] = phish_model_etag;
 
-        const doFetch = () => fetch(WORKER_URL, { method: 'GET', headers, cache: 'no-cache' });
+        const doFetch = () => fetch(PHISH_MODEL_CDN_URL, { method: 'GET', headers, cache: 'no-cache' });
         
         let res = await doFetch();
         
@@ -114,11 +115,5 @@ export async function getPhishModelData() {
     if (phishscout_model_data) return phishscout_model_data;
     
     // 🌟 建议：如果你不想让模型随安装包分发，这里的 import 可以删掉，直接返回 null 触发默认拦截逻辑。
-    try {
-        const module = null;
-        return module.default || module;
-    } catch (e) {
-        console.warn('⚠️ [AI] 无本地缓存模型，且未打包内置模型。');
-        return null;
-    }
+    return null;
 }

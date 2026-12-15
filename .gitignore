@@ -95,3 +95,4 @@ releases/
 *.udl.disabled
 keystore.properties
 *.jks
+extensions/chrome/_metadata/

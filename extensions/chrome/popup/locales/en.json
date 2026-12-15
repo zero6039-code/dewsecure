@@ -66,7 +66,7 @@
   "footer_terms": "Terms of Service",
   "footer_text": "Core engine open source, data never leaves home.",
   "group_belong": "Group",
-  "intel_warning_desc": "This domain has been identified as a malicious source (phishing, malware, or scam) by global threat intelligence. DewSecure PRO has blocked access to protect your assets.",
+  "intel_warning_desc": "This domain has been identified as a malicious source (phishing, malware, or scam) by global threat intelligence. DewSecure has blocked access to protect your assets.",
   "intel_warning_title": "⛔ Blocked by Real-time Threat Intel",
   "leak_btn": "Got it",
   "leak_desc": "This page attempted to send your password to a third-party server ({host}), which has been blocked.",

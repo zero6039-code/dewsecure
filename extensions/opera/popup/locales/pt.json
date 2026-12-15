@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ Já reportado, aguarde 24h",
   "feedback_failed": "❌ Falha no envio",
   "feedback_false": "😡 Bloqueio falso",
-  "feedback_hint": "O feedback é anônimo e ajuda a IA a evoluir",
+  "feedback_hint": "Encontrou um problema?\nSe detetar um anúncio omitido ou um bloqueio falso,\nClique com o botão direito no elemento → DewSecure → Relatar omissão / Bloqueio falso → Enviar.\n🔒 Apenas recolhemos instantâneos DOM anonimizados. Nunca são recolhidos dados pessoais. A nossa equipa irá analisar manualmente o seu relatório para otimizar o motor.",
   "feedback_missed": "😤 Anúncio perdido",
   "feedback_submitting": "⏳ Enviando...",
   "feedback_thanks": "✅ Obrigado pelo seu feedback!",
@@ -66,7 +66,7 @@
   "footer_terms": "Termos de Serviço",
   "footer_text": "Motor principal de código aberto, os dados nunca saem de casa.",
   "group_belong": "Grupo",
-  "intel_warning_desc": "Este domínio foi identificado como uma fonte maliciosa pela rede global de inteligência. O DewSecure PRO bloqueou o acesso.",
+  "intel_warning_desc": "Este domínio foi identificado como uma fonte maliciosa pela rede global de inteligência. O DewSecure bloqueou o acesso.",
   "intel_warning_title": "⛔ Bloqueado por Inteligência de Ameaças",
   "leak_btn": "Entendi",
   "leak_desc": "Esta página tentou enviar sua senha para um servidor de terceiros ({host}), o que foi bloqueado.",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "Falsificação de informações do usuário na URL",
   "warn_reasons_title": "Razões da detecção:",
   "warn_title_affiliate": "Link Promocional Malicioso Bloqueado",
-  "btn_support": "Apoiar",
-  "support_title": "Apoiar o desenvolvedor",
-  "support_desc": "Esta ferramenta é mantida por um desenvolvedor independente. Se você achar útil e quiser mostrar seu apoio, pode me pagar um café!",
+  "btn_support": "Pague-me um café",
+  "support_title": "Apoie o Desenvolvedor",
+  "support_desc": "Esta ferramenta é mantida por um desenvolvedor independente. Se for útil, você pode me pagar um café!",
   "btn_cancel": "Cancelar",
-  "nav_protect": "Proteção"
+  "nav_protect": "Proteção",
+  "btnsupport": "Pague-me um café"
 }

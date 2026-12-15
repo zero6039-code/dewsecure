@@ -474,7 +474,7 @@ body {
     transform: none !important;
 }
 
-/* PRO 徽章 */
+/* 状态徽章 */
 .pro-badge {
     display: inline-block;
     font-size: 9px;

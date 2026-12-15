@@ -66,7 +66,7 @@
   "footer_terms": "서비스 약관",
   "footer_text": "핵심 엔진은 오픈소스이며 데이터는 절대 외부로 유출되지 않습니다.",
   "group_belong": "그룹",
-  "intel_warning_desc": "이 도메인은 글로벌 위협 인텔리전스 네트워크에 의해 악성 피싱 또는 악성코드로 확인되었습니다. DewSecure PRO가 강제로 차단했습니다.",
+  "intel_warning_desc": "이 도메인은 글로벌 위협 인텔리전스 네트워크에 의해 악성 피싱 또는 악성코드로 확인되었습니다. DewSecure가 강제로 차단했습니다.",
   "intel_warning_title": "⛔ 실시간 위협 인텔리전스에 의해 차단됨",
   "leak_btn": "확인",
   "leak_desc": "이 페이지가 비밀번호를 타사 서버({host})로 보내려고 시도했지만 차단되었습니다.",

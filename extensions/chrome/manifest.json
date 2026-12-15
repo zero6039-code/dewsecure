@@ -131,12 +131,6 @@
       "128": "icons/icon-128.png"
     }
   },
-  "externally_connectable": {
-    "matches": [
-      "https://dewsecure.com/*",
-      "https://www.dewsecure.com/*"
-    ]
-  },
   "side_panel": {
     "default_path": "popup/index.html"
   },

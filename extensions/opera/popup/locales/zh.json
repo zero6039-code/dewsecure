@@ -55,7 +55,7 @@
   "feedback_cooldown": "⏳ 已上报过，24小时内请勿重复提交",
   "feedback_failed": "❌ 上报失败",
   "feedback_false": "😡 误拦内容",
-  "feedback_hint": "您的反馈将匿名上传，帮助 AI 持续进化",
+  "feedback_hint": "发现问题了吗？\n如果您发现漏拦广告或误报拦截，\n请右键点击该元素 → DewSecure → 选择【报告漏拦】或【误报拦截】→ 提交。\n🔒 我们仅收集脱敏的 DOM 快照，绝不收集任何个人隐私数据。我们的团队将人工核实您的报告，以持续优化引擎。",
   "feedback_missed": "😤 漏拦广告",
   "feedback_submitting": "⏳ 上报中...",
   "feedback_thanks": "✅ 感谢您的反馈！",
@@ -66,7 +66,7 @@
   "footer_terms": "服务条款",
   "footer_text": "核心引擎开源，数据绝不出户。",
   "group_belong": "所属",
-  "intel_warning_desc": "该域名已被全球威胁情报网络确认为恶意钓鱼、病毒投放或诈骗源。DewSecure Real-time Threat Intel PRO 已为您强制阻断，保护您的资产安全。",
+  "intel_warning_desc": "该域名已被全球威胁情报网络确认为恶意钓鱼、病毒投放或诈骗源。DewSecure Real-time Threat Intel 已为您强制阻断，保护您的资产安全。",
   "intel_warning_title": "⛔ 实时威胁情报已阻断该域名",
   "leak_btn": "知道了",
   "leak_desc": "此页面试图将您的密码发送到第三方服务器（{host}），已被安全引擎阻断。",
@@ -142,9 +142,10 @@
   "warn_reason_userinfo_spoof": "URL 包含伪造的身份信息",
   "warn_reasons_title": "检测原因:",
   "warn_title_affiliate": "恶意推广链接已被拦截",
-  "btn_support": "支持",
+  "btn_support": "请我喝杯咖啡",
   "support_title": "支持开发者",
   "support_desc": "本插件由独立开发者维护。如果觉得好用，可以请我喝杯咖啡表示支持！",
   "btn_cancel": "取消",
-  "nav_protect": "防护"
+  "nav_protect": "防护",
+  "btnsupport": "请我喝杯咖啡"
 }

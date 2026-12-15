@@ -3,8 +3,6 @@ import { getOrCreateRuleIdUnsafe, removeRuleIdMappingUnsafe, withLock } from '..
 import { cleanExpiredTempWhitelist, removeTempWhitelist } from '../tempWhitelistManager.js';
 import { isValidWhitelistDomain } from './validators.js';
 
-const SB_URL = 'https://uvbaioqqjqseapcancvi.supabase.co';
-const SB_KEY = 'sb_publishable_xiiA-yt_jRKkzRdkYkoWJA_CVZjNjq8';
 
 export async function handleAddWhitelist(message) {
     let curSettings = await getSettings();
