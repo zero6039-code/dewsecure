@@ -1,4 +1,4 @@
-ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-display-ad-renderer,
-ytd-promoted-video-renderer, ytd-promoted-sparkles-web-renderer, ytd-banner-promo-renderer,
-ytd-companion-slot-renderer, #masthead-ad, #player-ads, .ytp-ad-overlay-container,
-.ytp-ad-module { display: none !important; }
+html.ds-yt-on ytd-ad-slot-renderer, html.ds-yt-on ytd-in-feed-ad-layout-renderer, html.ds-yt-on ytd-display-ad-renderer,
+html.ds-yt-on ytd-promoted-video-renderer, html.ds-yt-on ytd-promoted-sparkles-web-renderer, html.ds-yt-on ytd-banner-promo-renderer,
+html.ds-yt-on ytd-companion-slot-renderer, html.ds-yt-on #masthead-ad, html.ds-yt-on #player-ads, html.ds-yt-on .ytp-ad-overlay-container,
+html.ds-yt-on .ytp-ad-module { display: none !important; }

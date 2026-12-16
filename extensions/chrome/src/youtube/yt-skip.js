@@ -1,9 +1,27 @@
 (() => {
+  let enabled = true;
+  const applyClass = () => { try { document.documentElement.classList.toggle('ds-yt-on', enabled); } catch (_) {} };
+  try {
+    chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (s) => {
+      if (chrome.runtime.lastError || !s) return;
+      enabled = s.ytAdblockEnabled !== false;
+      applyClass();
+    });
+  } catch (_) {}
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.dewsecure_settings) {
+        const nv = changes.dewsecure_settings.newValue || {};
+        enabled = nv.ytAdblockEnabled !== false;
+        applyClass();
+      }
+    });
+  } catch (_) {}
+  applyClass();
+
   const SKIP = '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern';
   const DIAG = { adsSeen: 0, skipClicked: 0, recovered: 0, errors: [], lastAt: 0, startedAt: Date.now() };
-  const flush = () => {
-    try { window.postMessage({ __dsyt: 'skip', data: JSON.stringify(DIAG) }, '*'); } catch (_) {}
-  };
+  const flush = () => { try { window.postMessage({ __dsyt: 'skip', data: JSON.stringify(DIAG) }, '*'); } catch (_) {} };
   setInterval(flush, 3000);
   const noteErr = (p, e) => {
     DIAG.errors.push({ path: p, msg: String((e && e.message) || e), at: Date.now() });
@@ -14,6 +32,7 @@
   let saved = null, raf = 0, wasAd = false;
   const tick = () => {
     raf = 0;
+    if (!enabled) return;
     try {
       const player = document.querySelector('.html5-video-player');
       const video = player && player.querySelector('video.html5-main-video');

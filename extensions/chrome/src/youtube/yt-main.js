@@ -1,5 +1,10 @@
 (() => {
   'use strict';
+  let enabled = true;
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'DS_YT_ENABLED') enabled = e.data.enabled !== false;
+  });
+
   const hookedFns = window[Symbol.for('__dewsecure_hookedFns__')];
   const mark = (fn) => { try { if (hookedFns && typeof fn === 'function') hookedFns.add(fn); } catch (_) {} };
 
@@ -13,9 +18,7 @@
     errors: [], lastAt: 0, lastPath: null, lastKeys: null,
     apiHits: 0, apiMisses: 0, startedAt: Date.now()
   };
-  const flush = () => {
-    try { window.postMessage({ __dsyt: 'main', data: JSON.stringify(DIAG) }, '*'); } catch (_) {}
-  };
+  const flush = () => { try { window.postMessage({ __dsyt: 'main', data: JSON.stringify(DIAG) }, '*'); } catch (_) {} };
   setInterval(flush, 3000);
 
   const noteHit = (path, keys) => {
@@ -36,6 +39,7 @@
   };
 
   const prune = (o, d = 0) => {
+    if (!enabled) return o;
     if (!o || typeof o !== 'object' || d > 6) return o;
     if (Array.isArray(o)) { for (const x of o) prune(x, d + 1); return o; }
     for (const k of CFG.pruneKeys) if (k in o) { try { delete o[k]; } catch (_) {} }
@@ -50,8 +54,10 @@
       configurable: true,
       get: () => initial,
       set: (v) => {
-        try { const ks = hitKeysOf(v); initial = prune(v); if (ks.length) noteHit('setter', ks); }
-        catch (e) { noteErr('setter', e); initial = v; }
+        try {
+          if (!enabled) { initial = v; return; }
+          const ks = hitKeysOf(v); initial = prune(v); if (ks.length) noteHit('setter', ks);
+        } catch (e) { noteErr('setter', e); initial = v; }
       }
     });
   } catch (e) { noteErr('defineProperty', e); }
@@ -60,6 +66,7 @@
   JSON.parse = new Proxy(nativeParse, {
     apply(t, a, args) {
       const r = Reflect.apply(t, a, args);
+      if (!enabled) return r;
       try {
         if (r && typeof r === 'object' && ('adPlacements' in r || 'playerAds' in r || 'playerResponse' in r)) {
           const ks = hitKeysOf(r); prune(r); if (ks.length) noteHit('parse', ks);
@@ -73,6 +80,7 @@
   const nativeJson = Response.prototype.json;
   Response.prototype.json = function () {
     const p = nativeJson.call(this);
+    if (!enabled) return p;
     if (!CFG.api.test(this.url)) { DIAG.apiMisses++; return p; }
     DIAG.apiHits++;
     return p.then((j) => {
@@ -86,6 +94,7 @@
   const nativeText = Response.prototype.text;
   Response.prototype.text = function () {
     const p = nativeText.call(this);
+    if (!enabled) return p;
     if (!CFG.api.test(this.url)) { DIAG.apiMisses++; return p; }
     DIAG.apiHits++;
     return p.then((t) => {
@@ -110,6 +119,7 @@
       configurable: true,
       get() {
         const v = desc.get.call(this);
+        if (!enabled) return v;
         if (this.readyState !== 4 || typeof v !== 'string' || !CFG.api.test(urls.get(this) || '')) return v;
         try {
           const j = nativeParse(v); const ks = hitKeysOf(j); prune(j);

@@ -116,7 +116,8 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
                 'phishingToggle': 'phishingEnabled', 'intelToggle': 'intelEnabled', 'aiFourToggle': 'aiFourEnabled',
                 'trackerToggle': 'blockTrackers', 'antiBypassToggle': 'antiBypassEnabled',
                 'cookieToggle': 'hideCookieNotices', 'placeholderToggle': 'hideAdPlaceholders',
-                'socialToggle': 'blockSocialTrackers'
+                'socialToggle': 'blockSocialTrackers',
+                'ytAdblockToggle': 'ytAdblockEnabled'
             };
             // 🌟 绝对解耦：只有值真正发生改变的 key，才去更新 UI。绝不误伤其他开关！
             for (const [id, key] of Object.entries(toggleMap)) {

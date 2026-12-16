@@ -140,7 +140,8 @@ export function bindMiscEvents() {
         'phishingToggle': 'phishingEnabled', 'intelToggle': 'intelEnabled', 'aiFourToggle': 'aiFourEnabled',
         'trackerToggle': 'blockTrackers', 'antiBypassToggle': 'antiBypassEnabled',
         'cookieToggle': 'hideCookieNotices', 'placeholderToggle': 'hideAdPlaceholders',
-        'socialToggle': 'blockSocialTrackers'
+        'socialToggle': 'blockSocialTrackers',
+        'ytAdblockToggle': 'ytAdblockEnabled'
     };
 
     
