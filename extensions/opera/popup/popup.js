@@ -30,7 +30,6 @@ async function init() {
     chrome.storage.local.get('theme', (res) => {
         const savedTheme = res.theme || 'light';
         htmlEl.setAttribute('data-theme', savedTheme);
-        if (themeToggleBtn) themeToggleBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
     });
 
     if (themeToggleBtn) {
@@ -38,7 +37,6 @@ async function init() {
             const current = htmlEl.getAttribute('data-theme');
             const next = current === 'dark' ? 'light' : 'dark';
             htmlEl.setAttribute('data-theme', next);
-            themeToggleBtn.textContent = next === 'dark' ? '☀️' : '🌙';
             chrome.storage.local.set({ theme: next });
         });
     }

@@ -2404,3 +2404,102 @@ html[data-theme="dark"] .logs-details-content {
     color: #9ca3af;
 }
 html[data-theme="dark"] .logs-url-text { color: #8b949e; }
+
+
+/* ============================================================
+   Minimal UI theme overrides (light = clean, dark = neutral)
+   ============================================================ */
+:root {
+  --bg: #F7F8FA;
+  --card: #FFFFFF;
+  --card-border: #E5E7EB;
+  --text: #111827;
+  --text-secondary: #4B5563;
+  --muted: #6B7280;
+  --muted-2: #9CA3AF;
+  --accent: #2563EB;
+  --accent-green: #16A34A;
+  --btn-bg: rgba(255,255,255,0.8);
+  --border: rgba(0,0,0,0.1);
+}
+html[data-theme="dark"] {
+  --bg: #0F1115;
+  --card: #181B22;
+  --card-border: #2A2F3A;
+  --text: #F3F4F6;
+  --text-secondary: #D1D5DB;
+  --muted: #9CA3AF;
+  --muted-2: #6B7280;
+  --accent: #60A5FA;
+  --accent-green: #22C55E;
+  --btn-bg: #1F2430;
+  --border: #2A2F3A;
+}
+html, body { color: var(--text) !important; }
+body, html[data-theme="dark"] body {
+  background: var(--bg) !important;
+  background-attachment: initial !important;
+}
+.glass, html[data-theme="dark"] .glass {
+  background: var(--card) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] .glass { box-shadow: none !important; }
+.logo-text, html[data-theme="dark"] .logo-text {
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--text) !important;
+}
+.header { align-items: center !important; padding: 0 4px 12px 4px !important; }
+#themeToggleBtn {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: transparent !important; border: none !important;
+  color: var(--muted) !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 0 !important; transition: background .2s, color .2s !important;
+}
+#themeToggleBtn:hover { background: rgba(0,0,0,.05) !important; color: var(--text) !important; transform: none !important; }
+html[data-theme="dark"] #themeToggleBtn:hover { background: rgba(255,255,255,.08) !important; }
+#themeToggleBtn .icon-sun { display: none; }
+html[data-theme="dark"] #themeToggleBtn .icon-sun { display: block; }
+html[data-theme="dark"] #themeToggleBtn .icon-moon { display: none; }
+.stat-label, .site-label, html[data-theme="dark"] .stat-label, html[data-theme="dark"] .site-label { color: var(--text-secondary) !important; }
+.feature-desc, .feedback-hint, html[data-theme="dark"] .feature-desc, html[data-theme="dark"] .feedback-hint { color: var(--muted) !important; }
+html[data-theme="dark"] .feedback-hint { color: #A8B0BC !important; }
+html[data-theme="dark"] .stat-value, html[data-theme="dark"] #totalStatsValue { color: var(--accent) !important; }
+.feature-row, html[data-theme="dark"] .feature-row { border-bottom-color: var(--card-border) !important; }
+html[data-theme="dark"] .ios-switch input:not(:checked) + .switch-track { background: #374151 !important; }
+html[data-theme="dark"] .bottom-nav { background: rgba(15,17,21,.92) !important; border-top: 1px solid var(--card-border) !important; }
+html[data-theme="dark"] .bottom-nav-item { color: var(--muted) !important; }
+html[data-theme="dark"] .bottom-nav-item.active { color: var(--accent-green) !important; }
+html[data-theme="dark"] .support-modal-content { background: var(--card) !important; border-color: var(--card-border) !important; }
+
+
+/* ============================================================
+   Dark hover feature-row fix
+   ============================================================ */
+html[data-theme="dark"] .feature-row:not(.locked):hover {
+  background: rgba(255,255,255,.06) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .feature-row:not(.locked):hover .feature-name {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .feature-row:not(.locked):hover .feature-desc {
+  color: #A8B0BC !important;
+}
+html[data-theme="dark"] .feature-row.locked:hover {
+  background: rgba(255,193,7,.08) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .feature-row:not(.locked):hover {
+  background: rgba(0,0,0,.03) !important;
+  box-shadow: none !important;
+}

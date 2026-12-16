@@ -188,9 +188,9 @@ export function bindMiscEvents() {
 
         if (!switchEl.checked) {
             switchEl.checked = true;
-            document.getElementById('pauseConfirmModal').classList.remove('hidden');
+            const __pm = document.getElementById('pauseConfirmModal'); __pm.classList.remove('hidden'); __pm.classList.add('active');
             document.getElementById('confirmPauseBtn').onclick = () => {
-                document.getElementById('pauseConfirmModal').classList.add('hidden');
+                __pm.classList.add('hidden'); __pm.classList.remove('active');
                 chrome.runtime.sendMessage({ type: 'ADD_TEMP_WHITELIST', domain: host }, (res) => {
                     if (res && res.ok) {
                         switchEl.checked = false;
@@ -206,7 +206,7 @@ export function bindMiscEvents() {
                 });
             };
             document.getElementById('cancelPauseBtn').onclick = () => {
-                document.getElementById('pauseConfirmModal').classList.add('hidden');
+                __pm.classList.add('hidden'); __pm.classList.remove('active');
             };
             return;
         }
