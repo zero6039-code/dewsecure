@@ -3,6 +3,23 @@
 
 DewSecure is a user-side **Content Optimization and Security Engine** powered by an on-device AI classifier and cloud-based Federated Learning. Unlike traditional "ad blockers," DewSecure optimizes network resource loading based on user preferences, protecting users from malicious ads, phishing trackers, and intrusive pop-ups while ensuring absolute privacy.
 
+DewSecure: A security engine for a more beloved web experience.
+
+Free and powered by ultra-fast on-device AI and 110,000+ DNR (Declarative Net Request) rules, it instantly neutralizes phishing attempts, trackers, intrusive pop-ups, unwanted ads, and YouTube ads—no subscription required.
+
+🛡️ Privacy by Design: All URL analysis and AI-driven processing run entirely on your device. We never collect your personal data or browsing history.
+
+✨ Free forever. No account. No paywall.
+🚀 Block ads beyond banners—including YouTube video ads.
+⚡ Microsecond rule matching + <5ms on-device AI inference.
+
+Enjoy a safer, faster, cleaner web—empowered by digital security.
+
+Support the Developer
+This tool is maintained by an independent developer. If you find it useful and want to show your support, you can buy me a coffee!
+Contact: dewsecure9@gmail.com
+
+
 > *"Traditional tools use yesterday's lists to block today's threats. We use AI to judge in real-time."*
 
 ## ⚖️ Legal & Compliance Positioning
@@ -55,14 +72,6 @@ dewsecure/
 - **Daily Model Training**: Automated pipeline extracting latest threat intel, Ed25519 signing, Golden Set validation, and deployment to Cloudflare R2 (public static CDN) for client-side OTA updates.
 - **Automated Release**: Multi-browser zip generation via tagging.
 
-DewSecure: A security engine for a more beloved web experience.
-
-Free and powered by ultra-fast on-device AI and 110,000+ DNR (Declarative Net Request) rules, it instantly neutralizes phishing attempts, trackers, intrusive pop-ups, unwanted ads, and YouTube ads—no subscription required.
-
-🛡️ Privacy by Design: All URL analysis and AI-driven processing run entirely on your device. We never collect your personal data or browsing history.
-
-✨ Free forever. No account. No paywall.
-🚀 Block ads beyond banners—including YouTube video ads.
 ⚡ Microsecond rule matching + <5ms on-device AI inference.
 
 Enjoy a safer, faster, cleaner web—empowered by digital security.
