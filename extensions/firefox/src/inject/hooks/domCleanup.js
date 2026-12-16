@@ -18,6 +18,9 @@ export function initDomCleanupHook(ctx) {
             el.removeAttribute('action'); el.style.setProperty('pointer-events', 'none', 'important'); el.dataset.dwKilled = 'true';
         }
         else if (el.tagName === 'A' && el.href) {
+            // 廉价筛：仅内联 opacity<0.1 或 position fixed/absolute 才读 getComputedStyle
+            const _inl = el.style;
+            if (!(parseFloat(_inl.opacity) < 0.1 || _inl.position === 'fixed' || _inl.position === 'absolute')) return;
             try {
                 const style = window.getComputedStyle(el);
                 if (parseFloat(style.opacity) < 0.1 &&

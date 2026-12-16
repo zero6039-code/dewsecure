@@ -1,4 +1,4 @@
-import { checkAndUpdateModel } from './modelManager.js';
+import { initCssInjector } from './background/cssInjector.js';
 // 🔒 S-06 修复：限制 content script 读取 storage.local，保护 Token 安全
 if (chrome.storage && chrome.storage.local && chrome.storage.local.setAccessLevel) {
     chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(e => {
@@ -61,6 +61,8 @@ initSettings().then(async () => {
     await updateDNRRulesets(s.dnrEnabled, s.blockTrackers);
 });
 chrome.action.setBadgeText({ text: '' });
+// 🧹 清理 URL 阶段缓存的 prior（配合 messaging.js PAGE_FACTS）
+chrome.tabs.onRemoved.addListener((id) => chrome.storage.session.remove('pu_' + id));
 initSecurityListeners();
 initStatsListener();
 initSavings();
@@ -75,6 +77,7 @@ initDownloads();   // 下载守卫
 initDevice();      // 设备上报 + Firefox 侧边栏
 initSchedules();   // 威胁情报 + 模型更新定时任务
 bootstrapDNR();
+initCssInjector();
 checkAndUpdatePhishModel({ force: false }).catch(() => {});
 loadBgI18n();      // 后台多语言引擎
 
@@ -91,14 +94,6 @@ chrome.alarms.onAlarm.addListener(a => {
 });
 // 启动时立即清理一次
 purgeExpiredTempAllow();
-
-// 🌟 监听来自 popup 的主动更新请求
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg.type === 'CHECK_UPDATE') {
-        checkAndUpdateModel().then(res => sendResponse(res)).catch(() => sendResponse({ updated: false }));
-        return true; // 保持异步通道
-    }
-});
 
 // 🌟 暴露全局测试函数，方便在 Service Worker 控制台直接调用
 

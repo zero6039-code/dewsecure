@@ -3,6 +3,11 @@ import { initPerformanceMonitor } from './content/performance.js';
 import { analyzePageForPhishing, checkBitB } from './content/heuristics.js';
 import { initQRScanner } from './content/qrScanner.js';
 import { sanitizeForLLM } from './content/sanitizeForLLM.js';
+import { isFinancialSite } from './background/cosmeticRules.js';
+import { autoRejectCookies } from './content/autoConsent.js';
+import { initOverlayCleaner } from './content/overlayCleaner.js';
+import { initUnwrapLinks } from './content/unwrapLinks.js';
+import { initProcedural } from './content/proceduralCosmetic.js';
 (function () {
     'use strict';
 
@@ -12,35 +17,38 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         hostname === 'dewsecure.com' || hostname.endsWith('.dewsecure.com') ||
         hostname === 'localhost' || hostname === '127.0.0.1'
     ) {
-        console.log('🛡️ [DewSecure] 官方域名与本地环境，已自动跳过内容清理。');
+        console.log('[DewSecure] 官方域名与本地环境，已自动跳过内容清理。');
         return;
     }
 
+    // isolated world 防重复（页面不可探测）
     if (window.__dewsecureInjected) return;
 
     const SPA_SAFE_LIST = ['wired.com', 'forbes.com'];
     if (inList(window.location.hostname, SPA_SAFE_LIST)) {
-        console.warn('🛡️ [DewSecure] 检测到复杂 SPA 站点，已自动豁免 DOM 清理以防止白屏。');
+        console.warn('[DewSecure] 检测到复杂 SPA 站点，已自动豁免 DOM 清理以防止白屏。');
         return;
     }
 
     window.__dewsecureInjected = true;
-    // 🛡️ 修复 2.2：建立与主世界(mainWorld.js)的私有 MessageChannel 通信
+
+    // 私有通道握手状态：收到主世界 ACK 前持续重试
+    let portAcked = false;
+
     function connectPage() {
-        if (state.toPage) return; // 防止重复建立
+        if (state.toPage && portAcked) return;
         try {
             const ch = new MessageChannel();
             state.toPage = ch.port1;
-            
-            // 监听来自主世界的消息 (如统计增量)
             ch.port1.onmessage = (ev) => {
+                if (ev.data && ev.data.type === 'DEWSECURE_PORT_ACK') {
+                    portAcked = true;
+                    return;
+                }
                 if (ev.data && ev.data.type === 'DEWSECURE_STAT_INCREMENT') {
-                    // 信任边界修复：在此处添加限速/去重逻辑，暂不直接计入核心指标，仅作为提示
                     safeSendMessage({ type: 'DOM_AD_HIDDEN', url: window.location.href });
                 }
             };
-            
-            // 将 port2 传递给主世界
             const targetOrigin = location.origin === 'null' ? '*' : location.origin;
             window.postMessage({ type: 'DEWSECURE_PORT_INIT' }, targetOrigin, [ch.port2]);
         } catch (e) {
@@ -48,16 +56,19 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         }
     }
 
-    // 监听主世界的握手请求 (应对脚本加载顺序竞争)
     window.addEventListener('message', (e) => {
         if (e.source === window && e.data && e.data.type === 'DEW_HELLO') {
-            connectPage();
+            if (!portAcked) connectPage();
         }
     }, { once: false });
 
-    // 主动尝试握手 (内容脚本通常先于主世界脚本运行)
     connectPage();
-
+    // 重试直到收到 ack（主世界晚于内容脚本执行时兜底）
+    const retryTimer = setInterval(() => {
+        if (portAcked) { clearInterval(retryTimer); return; }
+        connectPage();
+    }, 200);
+    setTimeout(() => clearInterval(retryTimer), 5000);
 
     function safeSendMessage(msg) {
         try {
@@ -69,15 +80,11 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
 
     initPerformanceMonitor(safeSendMessage);
 
-
-
-    // 🛡️ 修复 A-2：移除可被页面伪造的全局监听器；合法统计仅经 connectPage 的私有端口 port1.onmessage 上报
-
-    function init() {
+    async function init() {
         const hostname = window.location.hostname;
         const QR_SKIP_HOSTS = [
-            'accounts.google.com', 
-            'login.microsoftonline.com', 
+            'accounts.google.com',
+            'login.microsoftonline.com',
             'appleid.apple.com',
             'github.com'
         ];
@@ -87,11 +94,32 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
         const isSkipDomain = skipDomains.some(d => window.location.hostname === d || window.location.hostname === 'www.' + d);
 
         if (isSkipDomain) {
-            console.log('🛡️ [DewSecure] 核心站点豁免 DOM 清理，防止 SPA 崩溃。');
+            console.log('[DewSecure] 核心站点豁免 DOM 清理，防止 SPA 崩溃。');
             return;
         }
 
+        let __wlHit = false;
         try {
+            if (!globalThis.__DS_SETTINGS_CACHE) {
+                const __g = await chrome.storage.local.get('dewsecure_settings');
+                globalThis.__DS_SETTINGS_CACHE = __g.dewsecure_settings || {};
+                chrome.storage.onChanged.addListener((ch, area) => {
+                    if (area === 'local' && ch.dewsecure_settings) {
+                        globalThis.__DS_SETTINGS_CACHE = ch.dewsecure_settings.newValue || {};
+                    }
+                });
+            }
+            const __wlSet = globalThis.__DS_SETTINGS_CACHE;
+            const __wlHost = window.location.hostname;
+            const __wlMatch = d => __wlHost === d || __wlHost.endsWith('.' + d);
+            if ((__wlSet.whitelist || []).some(__wlMatch) || (__wlSet.tempWhitelist || []).some(__wlMatch)) {
+                document.documentElement.setAttribute('data-dewsecure-paused', 'true');
+                console.log('[DewSecure] 命中白名单（前置），跳过 GET_SETTINGS。');
+                if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_PAUSE' });
+                __wlHit = true;
+            }
+        } catch (e) {}
+        if (!__wlHit) try {
             chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, async (settings) => {
                 if (chrome.runtime.lastError || !settings) return;
 
@@ -99,7 +127,7 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 const m = d => host === d || host.endsWith('.' + d);
                 if ((settings.whitelist || []).some(m) || (settings.tempWhitelist || []).some(m)) {
                     document.documentElement.setAttribute('data-dewsecure-paused', 'true');
-                    console.log('🛡️ [DewSecure] 命中白名单，已停止注入 CSS 与 Hook。');
+                    console.log('[DewSecure] 命中白名单，已停止注入 CSS 与 Hook。');
                     if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_PAUSE' });
                     return;
                 }
@@ -111,21 +139,17 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 };
                 if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_SETTINGS', settings: safeSettings });
 
-                try {
-                    let lang = (await chrome.storage.local.get('preferred_lang')).preferred_lang || 'en';
-                    if (lang === 'zh_CN' || lang === 'zh-cn') lang = 'zh';
-                    if (lang === 'en_US' || lang === 'en-us') lang = 'en';
-                    const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
-                    if (res.ok) {
-                        state.contentDict = await res.json();
+                if (window.top === window) {
+                    if (globalThis.__DS_I18N_CACHE) {
+                        state.contentDict = globalThis.__DS_I18N_CACHE;
                         if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                        window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
-                    }
-                } catch (e) {
-                    if (settings.i18n_dict) {
-                        state.contentDict = settings.i18n_dict;
-                        if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                        window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
+                    } else {
+                        chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, (r) => {
+                            if (chrome.runtime.lastError || !r?.dict) return;
+                            globalThis.__DS_I18N_CACHE = r.dict;
+                            state.contentDict = r.dict;
+                            if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
+                        });
                     }
                 }
 
@@ -133,52 +157,70 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                     try { analyzePageForPhishing(); } catch (e) { console.warn(e); }
                 }, 1000);
 
-                let timer;
-                const observer = new MutationObserver(() => {
+                let timer, __phishRuns = 0;
+                const __MAX_PHISH_RUNS = 5;
+                const __PHISH_SEL = 'input[type="password"],form,iframe';
+                const __isPhishTrigger = (n) => {
+                    if (!n || n.nodeType !== 1) return false;
+                    if (n.matches && n.matches(__PHISH_SEL)) return true;
+                    if (n.style && n.style.position === 'fixed' && n.offsetWidth > 300 && n.offsetHeight > 200) return true;
+                    return false;
+                };
+                const observer = new MutationObserver((muts) => {
+                    if (__phishRuns >= __MAX_PHISH_RUNS) { observer.disconnect(); return; }
+                    let hit = false;
+                    for (const m of muts) {
+                        for (const n of m.addedNodes) { if (__isPhishTrigger(n)) { hit = true; break; } }
+                        if (hit) break;
+                    }
+                    if (!hit) return;
                     clearTimeout(timer);
                     timer = setTimeout(() => {
-                        try { 
-                            checkBitB(); 
-                            analyzePageForPhishing(); 
-                        } catch (e) {}
+                        __phishRuns++;
+                        try { checkBitB(); analyzePageForPhishing(); } catch (e) {}
                     }, 500);
                 });
                 observer.observe(document.documentElement, { childList: true, subtree: true });
 
-                setTimeout(() => {
-                    const FINANCE = ['bank', 'paypal', 'chase', 'visa', 'mastercard', 'stripe', 'alipay', 'binance', 'coinbase'];
-                    const isFinance = FINANCE.some(k => host.includes(k));
-
-                    if ((settings.hideCookieNotices !== false || settings.hideAdPlaceholders !== false) && !isFinance) {
-                        const link = document.createElement('link');
-                        link.rel = 'stylesheet';
-                        link.href = chrome.runtime.getURL('src/content.css');
-                        link.id = '__dewsecure_style_all';
-                        document.head.appendChild(link);
-
-                        setTimeout(() => {
-                            if (document.body && window.getComputedStyle(document.body).overflow === 'hidden') {
-                                document.body.style.setProperty('overflow', 'auto', 'important');
-                                document.documentElement.style.setProperty('overflow', 'auto', 'important');
+                // CSS 注入已迁移到 background/cssInjector.js（webNavigation.onCommitted）
+                try {
+                    if (window.top === window) {
+                        initUnwrapLinks();
+                        initOverlayCleaner({ isPaused: () => document.documentElement.hasAttribute('data-dewsecure-paused') });
+                        chrome.storage.local.get(['cmp_rules', 'procedural_rules'], async (r) => {
+                            if (!r) return;
+                            if (!isFinancialSite(host) && settings.hideCookieNotices !== false
+                                && Array.isArray(r.cmp_rules) && r.cmp_rules.length) {
+                                const out = await autoRejectCookies(r.cmp_rules);
+                                if (!out.ok && out.name) {
+                                    document.documentElement.classList.add('dew-cookie-fallback', 'dew-scroll-unlock');
+                                }
                             }
-                        }, 1000);
+                            if (Array.isArray(r.procedural_rules) && r.procedural_rules.length) {
+                                initProcedural(r.procedural_rules, host);
+                            }
+                        });
                     }
-                }, 100);
+                } catch (e) { console.warn('[DewSecure] 新模块接线失败:', e); }
 
-                // 🛡️ SAN-5 修复：启动二维码扫描（内部自带延迟和特性检测）
-                if (!shouldSkipQR) {
-                    initQRScanner();
+                if (!shouldSkipQR && settings && settings.qrEnabled !== false &&
+                    (document.querySelector('img,canvas'))) {
+                    (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => {
+                        if (!globalThis.__DS_QR_INITED) { globalThis.__DS_QR_INITED = true; initQRScanner(); }
+                    });
                 }
             });
         } catch(e) {}
-        
-        // 🛡️ SAN-5 修复：强制启动二维码扫描
+
         try {
-            if (!shouldSkipQR) {
-                initQRScanner();
+            const __qrOn = (globalThis.__DS_SETTINGS_CACHE?.qrEnabled !== false);
+            if (!shouldSkipQR && __qrOn && (document.querySelector('img,canvas'))) {
+                (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => {
+                    if (!globalThis.__DS_QR_INITED) { globalThis.__DS_QR_INITED = true; initQRScanner(); }
+                });
             }
         } catch (e) {
-            console.error('🚨 [DewSecure] 启动二维码扫描器失败:', e);
+            console.error('[DewSecure] 启动二维码扫描器失败:', e);
         }
     }
 
@@ -188,13 +230,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === 'TOGGLE_PROTECTION') {
         if (msg.enabled === false) {
             document.documentElement.setAttribute('data-dewsecure-paused', 'true');
-            const s1 = document.getElementById('__dewsecure_style_all');
-            if (s1) s1.remove();
+            chrome.runtime.sendMessage({ type: 'DEW_REMOVE_CSS' }).catch(() => {});
             if (document.body) {
                 document.body.style.setProperty('overflow', 'auto', 'important');
                 document.documentElement.style.setProperty('overflow', 'auto', 'important');
             }
-            console.warn('🛡️ [DewSecure] 已动态挂起，还原网页状态。');
+            console.warn('[DewSecure] 已动态挂起，还原网页状态。');
         } else {
             location.reload();
         }
@@ -204,25 +245,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === 'I18N_CHANGED') {
         (async () => {
             try {
-                let lang = (await chrome.storage.local.get('preferred_lang')).preferred_lang || 'en';
-                if (lang === 'zh_CN' || lang === 'zh-cn') lang = 'zh';
-                if (lang === 'en_US' || lang === 'en-us') lang = 'en';
-                const res = await fetch(chrome.runtime.getURL(`popup/locales/${lang}.json`));
-                if (res.ok) {
-                    state.contentDict = await res.json();
+                const dict = await new Promise(resolve => {
+                    chrome.runtime.sendMessage({ type: 'GET_I18N_DICT' }, r => {
+                        if (chrome.runtime.lastError || !r?.dict) resolve(null);
+                        else resolve(r.dict);
+                    });
+                });
+                if (dict) {
+                    state.contentDict = dict;
                     if (state.toPage) state.toPage.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict });
-                    window.postMessage({ type: 'DEWSECURE_I18N', dict: state.contentDict }, '*');
-                    console.log('🛡️ [DewSecure] 网页端警告栏语言已实时更新');
+                    console.log('[DewSecure] 网站端警告语言已实时更新');
                 }
             } catch (e) {
-                console.warn('⚠️ [DewSecure] 语言切换失败', e);
+                console.warn('[DewSecure] 语言切换失败', e);
             }
             sendResponse({ ok: true });
         })();
         return true;
     }
 });
-
-
-
-        

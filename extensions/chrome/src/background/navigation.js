@@ -163,6 +163,13 @@ export function initNavigation() {
                     heurReasons.push('ai-cold-start');
                 }
 
+                // 🧠 缓存 URL 阶段结果，供内容脚本 PAGE_FACTS 融合（灰区也能被页面证据升级）
+                if (details.frameId === 0) {
+                    chrome.storage.session.set({
+                        ['pu_' + details.tabId]: { host: host.toLowerCase(), p: aiProb, heur: heurScore, t: Date.now() }
+                    }).catch(() => {});
+                }
+
                 let isPhish = false;
                 let reasons = [...heurReasons];
 

@@ -64,11 +64,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 const redirectChains = new Map(); // tabId -> { hops: [], t }
 
 export function initNavigation() {
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-        if (changeInfo.status === 'complete' && tab.url && tab.url.startsWith('http')) {
-            runAICheck(tab.url, tabId);
-        }
-    });
+    // S-3: 删除无效 tabs.onUpdated → runAICheck（isThirdParty=false 立即 return）；实时入口为 messaging.js CHECK_THIRD_PARTY_HOSTS
 
     if (chrome.webNavigation && chrome.webNavigation.onBeforeNavigate) {
         const blockedTabs = new Map();
@@ -165,6 +161,13 @@ export function initNavigation() {
                     }
                 } else {
                     heurReasons.push('ai-cold-start');
+                }
+
+                // 🧠 缓存 URL 阶段结果，供内容脚本 PAGE_FACTS 融合（灰区也能被页面证据升级）
+                if (details.frameId === 0) {
+                    chrome.storage.session.set({
+                        ['pu_' + details.tabId]: { host: host.toLowerCase(), p: aiProb, heur: heurScore, t: Date.now() }
+                    }).catch(() => {});
                 }
 
                 let isPhish = false;

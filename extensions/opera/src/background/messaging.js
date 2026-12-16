@@ -4,14 +4,16 @@
 // ==========================================
 import { runAICheck } from './ai.js';
 import { handleMessage } from './messageHandler.js';
-import { forceDownloadUrls } from './state.js';
+import { consumeForce } from './state.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
+import { getDomain } from 'tldts';
 const MESSAGE_POLICY = {
     'THIRD_PARTY_HOSTS': ['contentScript', 'extensionPage'],
     'CHECK_URL_AI': ['contentScript', 'extensionPage'],
     'DOM_AD_HIDDEN': ['contentScript', 'extensionPage'],
     'GET_SETTINGS': ['contentScript', 'extensionPage'],
+  'GET_I18N_DICT': ['contentScript', 'extensionPage'], // 🔧 C1 补齐：content script 需要多语言字典
     'MODEL_UPDATED': ['extensionPage'],
     'FORCE_DOWNLOAD': ['extensionPage'],
     'FETCH_IMAGE_FOR_QR': ['contentScript', 'extensionPage'],
@@ -25,7 +27,25 @@ const MESSAGE_POLICY = {
     'UPDATE_SETTINGS': ['extensionPage'],
     'ADD_WHITELIST': ['extensionPage'],
     'REMOVE_WHITELIST': ['extensionPage'],
+    'CHECK_UPDATE': ['extensionPage'],
+  'PAGE_FACTS': ['contentScript'], // 🔒 仅内容脚本可上报页面事实
 };
+
+
+function sanitizeFacts(x, tabHost) {
+    if (!x || typeof x !== 'object' || x.host !== tabHost) return null;
+    const arr = (a, n) => (Array.isArray(a) ? a.filter(s => typeof s === 'string' && s.length < 254).slice(0, n) : []);
+    const num = (v) => (Number.isFinite(v) ? v : 0);
+    return {
+        host: tabHost,
+        hasPw: !!x.hasPw, hasOtp: !!x.hasOtp, hasCard: !!x.hasCard, hasSeed: !!x.hasSeed,
+        formHosts: arr(x.formHosts, 5), formDataUrl: !!x.formDataUrl,
+        claimText: typeof x.claimText === 'string' ? x.claimText.slice(0, 300) : '',
+        iconHosts: arr(x.iconHosts, 3), imgHosts: arr(x.imgHosts, 12),
+        linkCount: num(x.linkCount), deadLinkRatio: num(x.deadLinkRatio), sameHostLinkRatio: num(x.sameHostLinkRatio),
+        inlineScriptBytes: num(x.inlineScriptBytes), obfuscated: !!x.obfuscated
+    };
+}
 
 function isExtensionPage(sender) {
     if (!sender) return false;
@@ -89,7 +109,7 @@ export function initMessaging() {
             return true; // 异步保持通道开启
 
         case 'THIRD_PARTY_HOSTS':
-                if (!sender.tab) return false;
+                if (!sender.tab) { sendResponse({ ok: false, error: 'no_tab' }); return false; }
                 chrome.storage.local.get('dewsecure_settings').then(res => {
                     const settings = res.dewsecure_settings || {};
                     if (settings.aiFourEnabled === false || settings.aiEnabled === false) {
@@ -101,7 +121,17 @@ export function initMessaging() {
                         if (sender.tab.url) sourceHost = new URL(sender.tab.url).hostname;
                         else if (sender.url) sourceHost = new URL(sender.url).hostname;
                     } catch (_) {}
-                    const hosts = Array.isArray(message.hosts) ? message.hosts : [];
+                    const HOST_RE = /^[a-z0-9.-]{1,253}$/i;
+                    const srcReg = sourceHost ? getDomain(sourceHost, { allowPrivateDomains: true }) : null;
+                    const hosts = (Array.isArray(message.hosts) ? message.hosts : [])
+                        .filter(h => typeof h === 'string' && HOST_RE.test(h))
+                        .filter(h => {
+                            const hReg = getDomain(h, { allowPrivateDomains: true });
+                            if (!srcReg || !hReg) return h !== sourceHost;
+                            return hReg !== srcReg;
+                        })
+                        .slice(0, 40);
+                    if (hosts.length === 0) { sendResponse({ ok: true }); return; }
                     import('./ai.js').then(({ runAICheck, recordHostRef }) => {
                         // 🛡️ 并发触发（addAiBlock 内 withLock 串行，不会产生 ID 竞态）
                         Promise.all(hosts.map(host => {
@@ -112,21 +142,37 @@ export function initMessaging() {
                 });
                 return true; // 异步，保持信道
 
-            case 'CHECK_URL_AI':
-                runAICheck(message.url, sender?.tab?.id);
-                sendResponse({ ok: true });
-                return false; // 同步结束，无需 hold
-
             // --- 2. 登录/模型状态同步 ---
             case 'MODEL_UPDATED':
                 import('./ai.js').then(m => m.invalidateAIModelCache()).catch(() => {});
                 sendResponse({ ok: true });
                 return false;
 
+
+            case 'PAGE_FACTS':
+                (async () => {
+                    try {
+                        const tab = sender.tab;
+                        if (!tab || sender.frameId !== 0) return sendResponse({ warn: false });
+                        let tabHost = '';
+                        try { tabHost = new URL(tab.url).hostname.toLowerCase(); } catch {}
+                        const f = sanitizeFacts(message.facts, tabHost);
+                        if (!f) return sendResponse({ warn: false });
+                        const key = 'pu_' + tab.id;
+                        const prior = (await chrome.storage.session.get(key))[key];
+                        const { fuse } = await import('./phishFusion.js');
+                        sendResponse(fuse(f, prior && prior.host === f.host ? prior : null));
+                    } catch { sendResponse({ warn: false }); }
+                })();
+                return true;
+
+            case 'CHECK_UPDATE':
+                checkAndUpdateModel().then(res => sendResponse(res)).catch(() => sendResponse({ updated: false }));
+                return true;
+
             case 'FORCE_DOWNLOAD':
                 // 🛡️ C1 修复：绝对不允许直接添加，必须匹配之前的拦截记录（一次性令牌）
-                if (message.url && forceDownloadUrls.has(message.url)) {
-                    forceDownloadUrls.delete(message.url); // 用后即焚
+                if (message.url && consumeForce(message.url)) {
                     chrome.downloads.download({
                         url: message.url,
                         filename: message.filename,
@@ -140,6 +186,13 @@ export function initMessaging() {
                     sendResponse({ ok: false, error: 'Invalid download token' });
                 }
                 return false;
+
+            case 'DEW_REMOVE_CSS':
+                if (!sender.tab) { sendResponse({ ok: false }); return false; }
+                chrome.scripting.removeCSS({ target: { tabId: sender.tab.id, allFrames: true }, files: ['src/css/ads.css', 'src/css/cookie.css'] })
+                    .then(() => sendResponse({ ok: true }))
+                    .catch(() => sendResponse({ ok: false }));
+                return true;
 
             // --- 3. 其余核心业务全部交由 handleMessage 处理 ---
             default:

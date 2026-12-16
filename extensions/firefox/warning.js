@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const dangerUrlEl = document.getElementById('danger-url');
             if (dangerUrlEl) {
                 const reasonTitle = dict['warn_reasons_title'] || 'Detection Reasons:';
-                const reasonLines = decodeURIComponent(reasonsParam).split(', ').map(r => {
+                let __dec; try { __dec = decodeURIComponent(reasonsParam); } catch { __dec = reasonsParam; } const reasonLines = __dec.split(', ').map(r => {
                     const parts = r.split(':');
                     const code = parts[0].replace(/[-+]/g, '_');
                     const arg = parts[1] || '';

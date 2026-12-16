@@ -83,7 +83,8 @@
             [/\bcmd(\.exe)?\s*\/[ck]\s+/i, 'cmd'],
             [/\b(certutil|bitsadmin|regsvr32|rundll32)\b.*(http|\\\\)/i, 'lolbin'],
             [/\bosascript\s+-e\b|\bbase64\s+-d\b.*\|\s*(ba)?sh/i, 'macos-shell'],
-            [/\bwscript(\.exe)?\s+.*\.(vbs|js)/i, 'wscript']
+            [/\bwscript(\.exe)?\s+.*\.(vbs|js)/i, 'wscript'],
+    [/\bmsiexec(\.exe)?\b.*(https?:|\\\\|\.msi)/i, 'msiexec']
         ];
 
         function classifyClipboard(text) {
@@ -100,16 +101,31 @@
             return null;
         }
 
-        // 1. 拦截脚本静默写入 clipboard.writeText
+        // 🎯 ClickFix 组合信号：记录 CAPTCHA/验证按钮点击时间
+    let lastCaptchaClickTs = 0;
+    document.addEventListener('click', (e) => {
+        try {
+            const btn = e.target.closest('button, a, input[type=submit], [role=button]');
+            const txt = ((btn && btn.textContent) || '').toLowerCase();
+            if (/captcha|verify you are human|i'?m not a robot|我不是机器人|人机验证/.test(txt)) {
+                lastCaptchaClickTs = Date.now();
+            }
+        } catch (_) {}
+    }, true);
+
+    // 1. 拦截脚本静默写入 clipboard.writeText
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             const originalWriteText = navigator.clipboard.writeText;
             try {
                 Object.defineProperty(navigator.clipboard, 'writeText', {
                     value: async function(text) {
-                        if (classifyClipboard(text) !== null) {
-                            console.warn('[DewSecure] 已拦截危险的剪贴板写入:', String(text).substring(0, 50) + '...');
+                        const cmd = classifyClipboard(text);
+                        if (cmd !== null) {
+                            // 🎯 组合信号：CAPTCHA 点击后 2 秒内写入命令 → 极高置信 ClickFix
+                            const combo = (Date.now() - lastCaptchaClickTs) < 2000;
+                            console.warn(`[DewSecure] 拦截剪贴板写入: tag=${cmd} combo=${combo}`);
                             showClipboardWarning();
-                            return Promise.reject(new Error('DewSecure: Clipboard write blocked due to suspicious content'));
+                            return Promise.reject(new Error(combo ? 'ClickFix: captcha→clipboard within 2s' : 'DewSecure: Clipboard write blocked'));
                         }
                         return originalWriteText.apply(this, arguments);
                     },

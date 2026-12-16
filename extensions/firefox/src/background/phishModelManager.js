@@ -114,6 +114,10 @@ export async function getPhishModelData() {
     const { phishscout_model_data } = await chrome.storage.local.get('phishscout_model_data');
     if (phishscout_model_data) return phishscout_model_data;
     
-    // 🌟 建议：如果你不想让模型随安装包分发，这里的 import 可以删掉，直接返回 null 触发默认拦截逻辑。
+    // 🛡️ baseline fallback：全新安装无云端缓存时回退到随包 GPL 基础模型
+    try {
+        const res = await fetch(chrome.runtime.getURL("models/baseline_tree.json"));
+        if (res.ok) return await res.json();
+    } catch (e) { console.warn("[AI] baseline model load failed", e); }
     return null;
 }

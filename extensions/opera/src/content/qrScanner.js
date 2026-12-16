@@ -6,6 +6,22 @@ export function initQRScanner() {
 
     const imgQueue = new Set();
     let processing = false;
+    let __extDead = false;
+
+    // 上下文失效时统一兜底，避免每个跨域图都抛 "Extension context invalidated"
+    function __safeSend(msg, cb) {
+        if (__extDead) { cb && cb(undefined); return; }
+        try {
+            if (!chrome.runtime?.id) { __extDead = true; cb && cb(undefined); return; }
+            chrome.runtime.sendMessage(msg, cb);
+        } catch (e) {
+            if (String(e).includes('Extension context invalidated')) {
+                __extDead = true;
+                console.warn('[DewSecure] 扩展上下文失效，停止二维码扫描');
+            }
+            cb && cb(undefined);
+        }
+    }
 
     async function getImageData(img) {
         const canvas = document.createElement('canvas');
@@ -28,6 +44,7 @@ export function initQRScanner() {
     }
 
     async function processQueue() {
+        if (__extDead) return;
         if (processing || imgQueue.size === 0) return;
         processing = true;
 
@@ -45,8 +62,9 @@ export function initQRScanner() {
                     if (err.name === 'SecurityError' || String(err).includes('tainted')) {
                         console.log(`⚠️ [DewSecure] 遇到跨域图片，请求后台代理下载: ${img.src.substring(0, 50)}...`);
                         
+                        if (__extDead) { processing = false; return; }
                         const proxyRes = await new Promise(resolve => {
-                            chrome.runtime.sendMessage({ type: 'FETCH_IMAGE_FOR_QR', url: img.src }, resolve);
+                            __safeSend({ type: 'FETCH_IMAGE_FOR_QR', url: img.src }, resolve);
                         });
                         
                         if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
