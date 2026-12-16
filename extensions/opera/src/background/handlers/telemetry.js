@@ -73,6 +73,8 @@ export async function handleReportFeedback(message) {
                 }),
             }
         );
-        return { ok: res.ok };
-    } catch (err) { return { ok: false }; }
+        let data = null;
+        try { data = await res.json(); } catch (_) {}
+        return { ok: res.ok, status: res.status, error: data && data.error ? data.error : null };
+    } catch (err) { return { ok: false, status: 0, error: err && err.message ? err.message : 'network' }; }
 }

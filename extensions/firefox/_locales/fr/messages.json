@@ -1,0 +1,44 @@
+{
+  "menu_report": {
+    "message": "Signaler l'oubli"
+  },
+  "menu_false_block": {
+    "message": "Faux blocage"
+  },
+  "ui_missing_title": {
+    "message": "Pub manquée"
+  },
+  "ui_false_title": {
+    "message": "Faux blocage"
+  },
+  "ui_target_host": {
+    "message": "Hôte cible"
+  },
+  "ui_third_party": {
+    "message": "Domaines tiers"
+  },
+  "ui_dom_depth": {
+    "message": "Profondeur DOM"
+  },
+  "ui_success": {
+    "message": "Données extraites avec succès"
+  },
+  "ui_btn_cancel": {
+    "message": "Annuler"
+  },
+  "ui_btn_report": {
+    "message": "Confirmer le rapport"
+  },
+  "msg_submit_success": {
+    "message": "Rapport soumis avec succès. Merci !"
+  },
+  "msg_submit_fail": {
+    "message": "Échec de l'envoi : "
+  },
+  "msg_submit_frequent": {
+    "message": "Trop fréquent ! Veuillez patienter une minute."
+  },
+  "msg_duplicate": {
+    "message": "Vous avez déjà signalé ce site aujourd'hui."
+  }
+}

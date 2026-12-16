@@ -29,6 +29,7 @@ function syncFromChrome() {
     if (fs.existsSync('../chrome/popup')) fs.cpSync('../chrome/popup', 'popup', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/rules')) fs.cpSync('../chrome/rules', 'rules', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/icons')) fs.cpSync('../chrome/icons', 'icons', { recursive: true, force: true, filter: filterFn });
+    if (fs.existsSync('../chrome/_locales')) fs.cpSync('../chrome/_locales', '_locales', { recursive: true, force: true });
     if (fs.existsSync('../chrome/warning.html')) fs.copyFileSync('../chrome/warning.html', 'warning.html');
     if (fs.existsSync('../chrome/warning.js'))   fs.copyFileSync('../chrome/warning.js',   'warning.js');
     console.log('✅ 同步完成！');
@@ -169,6 +170,7 @@ function copyStatic() {
     }
     if (fs.existsSync('popup')) fs.cpSync('popup', 'dist/popup', { recursive: true, force: true });
     if (fs.existsSync('icons')) fs.cpSync('icons', 'dist/icons', { recursive: true, force: true });
+    if (fs.existsSync('_locales')) fs.cpSync('_locales', 'dist/_locales', { recursive: true, force: true });
     if (fs.existsSync('rules')) {
         fs.cpSync('rules', 'dist/rules', { recursive: true, force: true });
         splitRulesets();
