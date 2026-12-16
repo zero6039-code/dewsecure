@@ -22,6 +22,8 @@ const buildOptions = {
     conditions: ['browser', 'import', 'default'],
     sourcemap: watch,
     minify: !watch,
+    pure: watch ? [] : ['console.log', 'console.debug', 'console.info'],
+    drop: watch ? [] : ['debugger'],
     logLevel: 'info',
 };
 

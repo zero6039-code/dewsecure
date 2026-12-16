@@ -120,6 +120,10 @@ import { getDomain } from 'tldts';
     const nativeFetch = window.fetch;
     if (nativeFetch) {
         window.fetch = async function(input, init) {
+            // 快速短路：页面无密码输入框时直接放行，避免每个 fetch 都走异步检测
+            if (!document.querySelector('input[type="password"]')) {
+                return nativeFetch.apply(this, arguments);
+            }
             const req = input instanceof Request ? input : null;
             let url = req ? req.url : String(input);
             let body = init && init.body !== undefined ? init.body : null;

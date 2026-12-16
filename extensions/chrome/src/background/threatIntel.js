@@ -14,7 +14,9 @@ export { initThreatFilter, checkThreatFilter };
 ed.etc.sha512Sync = (...m) => sha512(ed.etc.concatBytes(...m));
 // 🛡️ AU-1/AU-2 修复：支持多公钥轮换
 const ED25519_PUBLIC_KEYS = {
-    'v1': 'a21b4c875ab246b58adc225ddf66a054cfa7b79ed2093fcc2f97598fd1197631'
+    'v1': '7b4313716d43e3de7e94e7a6a73a84e88189b56ae6b1c2ff09c31778c286bc64',
+    'v0_a21b4c': 'a21b4c875ab246b58adc225ddf66a054cfa7b79ed2093fcc2f97598fd1197631',
+    'v0_259eab': '259eab8b493845eb78e345a139584c6812272d7183c7da29f774dea2d443fe77'
 };
 
 // 🛡️ AU-1 修复：规范化 JSON 函数 (对键排序，防止解析歧义)
@@ -25,6 +27,19 @@ function canonicalJSON(obj) {
     }
     return JSON.stringify(obj);
 }
+// 🛡️ AU-3 修复：签名双格式回退（新格式 intel|v|sha|validUntil + 旧格式 v:sha）
+async function verifySignature(sigBytes, version, sha256, validUntil, pubKeyBytes) {
+    const candidates = [];
+    if (validUntil) candidates.push(`intel|${version}|${sha256}|${validUntil}`);
+    candidates.push(`${version}:${sha256}`);
+    for (const m of candidates) {
+        try {
+            if (await ed.verifyAsync(sigBytes, new TextEncoder().encode(m), pubKeyBytes)) return true;
+        } catch (_) {}
+    }
+    return false;
+}
+
 const CACHE_KEY = 'dewsecure_intel_cache';
 const BROKEN_SITES_KEY = 'dewsecure_broken_sites'; // AD-8 缓存键
 const MAX_FILTER_VERSION_KEY = 'dewsecure_intel_max_version';
@@ -71,7 +86,7 @@ async function updateThreatFilterBinary() {
         const sigBytes = Uint8Array.from(atob(metaData.signature.trim()), c => c.charCodeAt(0));
         const pubKeyBytes = new Uint8Array(ED25519_PUBLIC_KEYS['v1'].match(/.{1,2}/g).map(b => parseInt(b, 16)));
 
-        if (!(await ed.verifyAsync(sigBytes, new TextEncoder().encode(msg), pubKeyBytes))) return;
+        if (!(await verifySignature(sigBytes, metaData.version, metaData.sha256, validUntil, pubKeyBytes))) return;
 
         await saveFilterToDB(binBuffer, metaData);
         await chrome.storage.local.set({ [MAX_FILTER_VERSION_KEY]: metaData.version });
@@ -150,7 +165,7 @@ export async function updateThreatIntel() {
         const sigBytes = Uint8Array.from(atob(sigData.signature.trim()), c => c.charCodeAt(0));
         const pubKeyBytes = new Uint8Array(ED25519_PUBLIC_KEYS['v1'].match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
 
-        if (!(await ed.verifyAsync(sigBytes, new TextEncoder().encode(msgStr), pubKeyBytes))) {
+        if (!(await verifySignature(sigBytes, sigData.version, sigData.sha256, validUntil, pubKeyBytes))) {
             throw new Error('Ed25519 signature invalid');
         }
 
@@ -161,6 +176,7 @@ export async function updateThreatIntel() {
 
         if (sigData.scriptlets) await syncScriptlets(sigData);
         if (sigData.cosmetics)  await syncCosmeticRules(sigData);
+        if (sigData.youtube)    await syncYoutube(sigData.youtube);
         if (sigData.cmp || sigData.procedural) await syncCmpAndProcedural(sigData);
 
     } catch (e) {
@@ -195,4 +211,20 @@ async function syncScriptlets(verifiedBundle) {
         if (oldIds.length) await chrome.scripting.unregisterContentScripts({ ids: oldIds });
         if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
     } catch (e) {}
+}
+
+// ===== YouTube 剪枝/跳过/外观 配置化 OTA =====
+const YT_API_OK = (s) => typeof s === "string" && s.length > 0 && s.length <= 300;
+const YT_SEL_OK = (s) => typeof s === "string" && s.length > 0 && s.length <= 200 && !/[{};@]/.test(s);
+const YT_KEY_OK = (s) => typeof s === "string" && /^[A-Za-z0-9_]{1,64}$/.test(s);
+
+async function syncYoutube(yt) {
+    if (!yt || typeof yt !== "object") return;
+    const pruneKeys = Array.isArray(yt.pruneKeys) ? yt.pruneKeys.filter(YT_KEY_OK).slice(0, 32) : [];
+    const apiPattern = YT_API_OK(yt.apiPattern) ? yt.apiPattern : null;
+    const skipSelectors = Array.isArray(yt.skipSelectors) ? yt.skipSelectors.filter(YT_SEL_OK).slice(0, 16) : [];
+    const hideCss = typeof yt.hideCss === "string" && yt.hideCss.length <= 8000 ? yt.hideCss : null;
+    const enabled = yt.enabled !== false;
+    await chrome.storage.local.set({ youtube_ota: { pruneKeys, apiPattern, skipSelectors, hideCss, enabled, version: yt.version || 0 } });
+    console.log("[YT-OTA] sync: keys=" + pruneKeys.length + " api=" + !!apiPattern + " skip=" + skipSelectors.length + " css=" + (hideCss ? hideCss.length : 0) + " enabled=" + enabled);
 }

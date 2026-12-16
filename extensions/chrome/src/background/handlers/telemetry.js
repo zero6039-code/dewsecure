@@ -47,6 +47,12 @@ export async function handleReportFeedback(message) {
         const anonymousId = await getInstallationId();
         // 严格按 supabase/functions/submit-report/validate.ts 契约构造
         const type = message.feedbackType === 'missed' ? 'missed' : 'false_block';
+        // 根据当前 tab host 推断平台；服务端 validate.ts 目前不校验也不消费该字段，仅作客户端埋点预备
+        let platform = 'web';
+        try {
+            const h = new URL(tab?.url || `https://${host}`).hostname;
+            if (/(^|\.)youtube\.com$/.test(h)) platform = 'youtube';
+        } catch (_) {}
         const report_shape = type === 'missed'
             ? { rules: [{ type: 'block_domain', domain: domainOnly }] }
             : { symptoms: ['blocked_page'], matched: [] };
@@ -63,6 +69,7 @@ export async function handleReportFeedback(message) {
                     domain: domainOnly,
                     type,
                     report_shape,
+                    platform,
                 }),
             }
         );

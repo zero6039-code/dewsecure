@@ -20,6 +20,13 @@ import { initDomCleanupHook } from './hooks/domCleanup.js';
         writable: false, configurable: false
     });
 
+    // 供同源 MAIN world 脚本（yt-main.js）注册被钩函数，纳入 toString 伪装
+    try {
+        Object.defineProperty(window, Symbol.for('__dewsecure_hookedFns__'), {
+            value: hookedFns, configurable: false, enumerable: false, writable: false
+        });
+    } catch (_) {}
+
     let pausedByExtension = false;
     const nativeWindowOpen = window.open;
     let dwSettings = { antiHijackEnabled: true, antiBypassEnabled: true, blockSocialTrackers: true };

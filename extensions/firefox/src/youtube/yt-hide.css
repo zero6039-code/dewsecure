@@ -1,0 +1,4 @@
+ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-display-ad-renderer,
+ytd-promoted-video-renderer, ytd-promoted-sparkles-web-renderer, ytd-banner-promo-renderer,
+ytd-companion-slot-renderer, #masthead-ad, #player-ads, .ytp-ad-overlay-container,
+.ytp-ad-module { display: none !important; }

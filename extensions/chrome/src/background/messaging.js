@@ -29,6 +29,9 @@ const MESSAGE_POLICY = {
     'REMOVE_WHITELIST': ['extensionPage'],
     'CHECK_UPDATE': ['extensionPage'],
   'PAGE_FACTS': ['contentScript'], // 🔒 仅内容脚本可上报页面事实
+  'GET_CMP_RULES': ['contentScript', 'extensionPage'],
+  'GET_YT_OTA': ['contentScript', 'extensionPage'],
+  'YT_DIAG_WRITE': ['contentScript'],
 };
 
 
