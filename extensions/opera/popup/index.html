@@ -21,17 +21,11 @@
                 <img src="../icons/DewSecure.png" class="logo-img" alt="DewSecure" style="width: 28px !important; height: 28px !important;">
                 <span class="logo-text" style="font-size: 18px !important; font-weight: 800 !important; margin-left: 6px;">DewSecure</span>
             </a>
-            <!-- 登录按钮移到右上角 -->
-            
+            <button id="themeToggleBtn" type="button" title="Toggle Theme" aria-label="Toggle Theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            </button>
         </header>
-
-        <!-- 状态文本独立居中 -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 0 4px;">
-            <div style="width: 28px;"></div> <!-- 左侧占位，保证状态居中 -->
-            <div class="status-badge active" id="status" style="background: rgba(16, 185, 129, 0.12); color: #10b981; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px;" data-i18n="status_active">PROTECTED</div>
-            <!-- 主题切换按钮 -->
-            <button id="themeToggleBtn" style="background: transparent; border: none; font-size: 18px; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; transition: transform 0.2s;" title="Toggle Theme">🌙</button>
-        </div>
 
         <!-- 站点卡片 (移到统计上方) -->
         <div class="site-card glass" style="margin-bottom: 10px;">
@@ -53,25 +47,25 @@
         <!-- 统计卡片 (上下排版) -->
         <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;">
             <div class="stat-card glass" id="cardToday" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-radius: 16px;">
-                <div class="stat-label" style="font-size: 14px; font-weight: 500; color: #4b5563; margin-top: 0;" data-i18n="stat_today">Blocked Today</div>
-                <div class="stat-value" id="todayBlocked" style="font-size: 28px; color: #1c1c1e; line-height: 1; letter-spacing: 0;">0</div>
+                <div class="stat-label" style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-top: 0;" data-i18n="stat_today">Blocked Today</div>
+                <div class="stat-value" id="todayBlocked" style="font-size: 28px; color: var(--text); line-height: 1; letter-spacing: 0;">0</div>
             </div>
             <div class="stat-card glass" id="cardTotal" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-radius: 16px;">
-                <div class="stat-label" style="font-size: 14px; font-weight: 500; color: #4b5563; margin-top: 0;" data-i18n="stat_total">Total Blocked</div>
-                <div class="stat-value" id="totalBlocked" style="font-size: 28px; color: #1c1c1e; line-height: 1; letter-spacing: 0;">0</div>
+                <div class="stat-label" style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-top: 0;" data-i18n="stat_total">Total Blocked</div>
+                <div class="stat-value" id="totalBlocked" style="font-size: 28px; color: var(--text); line-height: 1; letter-spacing: 0;">0</div>
             </div>
         </div>
 
         <!-- 流量节省卡片 (恢复到正确位置) -->
         <div class="glass hover-card" id="savingsCard" style="padding: 16px; display: flex; align-items: center; margin-bottom: 10px; cursor: pointer;">
             <div style="flex: 1; text-align: center;">
-                <div style="font-size: 22px; font-weight: 700; color: #3b82f6;" id="todaySaved">0 KB</div>
-                <div style="font-size: 12px; color: #6b7280; margin-top: 4px;" data-i18n="saved_today">今日节省</div>
+                <div style="font-size: 22px; font-weight: 700; color: var(--accent);" id="todaySaved">0 KB</div>
+                <div style="font-size: 12px; color: var(--muted); margin-top: 4px;" data-i18n="saved_today">今日节省</div>
             </div>
             <div style="width: 1px; height: 36px; background: rgba(0,0,0,0.08);"></div>
             <div style="flex: 1; text-align: center;">
-                <div style="font-size: 22px; font-weight: 700; color: #3b82f6;" id="totalSaved">0 KB</div>
-                <div style="font-size: 12px; color: #6b7280; margin-top: 4px;" data-i18n="saved_total">累计节省</div>
+                <div style="font-size: 22px; font-weight: 700; color: var(--accent);" id="totalSaved">0 KB</div>
+                <div style="font-size: 12px; color: var(--muted); margin-top: 4px;" data-i18n="saved_total">累计节省</div>
             </div>
         </div>
 
@@ -79,7 +73,7 @@
         <div class="feedback-card glass">
             <div class="feedback-title" data-i18n="feedback_title">🛠️ Help improve DewSecure</div>
             
-            <div class="feedback-hint" data-i18n="feedback_hint" style="white-space: pre-line; text-align: left; font-size: 13px; line-height: 1.5; margin-top: 12px; padding: 0 4px; color: #6b7280;">Feedback is anonymous and helps AI evolve</div>
+            <div class="feedback-hint" data-i18n="feedback_hint" style="white-space: pre-line; text-align: left; font-size: 13px; line-height: 1.5; margin-top: 12px; padding: 0 4px; color: var(--muted);">Feedback is anonymous and helps AI evolve</div>
             
             
         </div>
@@ -90,47 +84,47 @@
         <div class="features-card glass">
             <div class="features-header" data-i18n="feat_header">PROTECTION FEATURES</div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_dnr">DNR Rule Blocking</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_dnr_desc">Blocks known malicious domains, ads & trackers</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_dnr">DNR Rule Blocking</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_dnr_desc">Blocks known malicious domains, ads & trackers</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="dnrToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_clickjack">Anti-Clickjacking</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_clickjack_desc">Prevents malicious transparent overlays</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_clickjack">Anti-Clickjacking</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_clickjack_desc">Prevents malicious transparent overlays</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="antiHijackToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_tracker">Block Trackers</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_tracker_desc">Intercepts tracking scripts and pixels</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_tracker">Block Trackers</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_tracker_desc">Intercepts tracking scripts and pixels</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="trackerToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_antiblock">Anti-Adblock Protection</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_antiblock_desc">Prevents sites from detecting the blocker</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_antiblock">Anti-Adblock Protection</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_antiblock_desc">Prevents sites from detecting the blocker</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="antiBypassToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_cookie">Hide Cookie Banners</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_cookie_desc">Hides cookie consent banners</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_cookie">Hide Cookie Banners</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_cookie_desc">Hides cookie consent banners</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="cookieToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_placeholder">Hide Ad Placeholders</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_placeholder_desc">Removes blank spaces left by ads</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_placeholder">Hide Ad Placeholders</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_placeholder_desc">Removes blank spaces left by ads</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="placeholderToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_social">Block Social Trackers</div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_social_desc">Blocks social media tracking buttons</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_social">Block Social Trackers</div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_social_desc">Blocks social media tracking buttons</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="socialToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_phishing">AI Phishing Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_phishing_desc">Identifies malicious and phishing pages</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_phishing">AI Phishing Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_phishing_desc">Identifies malicious and phishing pages</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="phishingToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_intel">Real-time Threat Intel</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_intel_desc">Dynamically blocks newly emerged phishing domains</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_intel">Real-time Threat Intel</span> </div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_intel_desc">Dynamically blocks newly emerged phishing domains</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="intelToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_ai">AI Smart Real-time Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_ai_desc">Identifies uncaptured ads and threats</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_ai">AI Smart Real-time Detection</span> </div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_ai_desc">Identifies uncaptured ads and threats</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="aiFourToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
             <div class="feature-row">
-                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_yt">YouTube Adblock</span></div><div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_yt_desc">Blocks YouTube video ads and banners</div></div>
+                <div class="feature-text"><div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;"><span data-i18n="feat_yt">YouTube Adblock</span></div><div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_yt_desc">Blocks YouTube video ads and banners</div></div>
                 <label class="ios-switch mini"><input type="checkbox" id="ytAdblockToggle" checked><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
             </div>
         </div>
@@ -141,28 +135,28 @@
     <div class="app hidden" id="savingsDetailsView">
         <!-- 顶部导航条 -->
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: transparent;">
-            <button class="btn-back nav-back-btn" id="backFromSavings" data-i18n="logs_back" style="background: none; border: none; font-size: 15px; font-weight: 500; color: #3b82f6; cursor: pointer;">返回</button>
-            <div class="sub-view-title" data-i18n="savings_details_title" style="font-size: 16px; font-weight: 600; color: #1c1c1e;">Traffic Savings Details</div>
+            <button class="btn-back nav-back-btn" id="backFromSavings" data-i18n="logs_back" style="background: none; border: none; font-size: 15px; font-weight: 500; color: var(--accent); cursor: pointer;">返回</button>
+            <div class="sub-view-title" data-i18n="savings_details_title" style="font-size: 16px; font-weight: 600; color: var(--text);">Traffic Savings Details</div>
         </div>
 
         <!-- 数据摘要区 (极简左右对齐，带底部边框) -->
         <div style="display: flex; padding: 10px 20px 20px 20px; border-bottom: 1px solid rgba(0,0,0,0.08); margin-bottom: 8px;">
             <div class="stat-block" style="flex: 1;">
-                <div style="font-size: 13px; color: #6b7280; margin-bottom: 4px;" data-i18n="saved_today">今日节省</div>
-                <div style="font-size: 24px; font-weight: 700; color: #3b82f6;" id="detailsTodaySaved">0 KB</div>
-                <div style="font-size: 11px; color: #9ca3af; margin-top: 4px;" id="detailsTodayDate"></div>
+                <div style="font-size: 13px; color: var(--muted); margin-bottom: 4px;" data-i18n="saved_today">今日节省</div>
+                <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="detailsTodaySaved">0 KB</div>
+                <div style="font-size: 11px; color: var(--muted-2); margin-top: 4px;" id="detailsTodayDate"></div>
             </div>
             <div class="stat-divider"></div>
             <div class="stat-block" style="flex: 1; text-align: right;">
-                <div style="font-size: 13px; color: #6b7280; margin-bottom: 4px;" data-i18n="saved_total">累计节省</div>
-                <div style="font-size: 24px; font-weight: 700; color: #3b82f6;" id="detailsTotalSaved">0 KB</div>
-                <div style="font-size: 11px; color: #9ca3af; margin-top: 4px;" id="detailsTotalDate"></div>
+                <div style="font-size: 13px; color: var(--muted); margin-bottom: 4px;" data-i18n="saved_total">累计节省</div>
+                <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="detailsTotalSaved">0 KB</div>
+                <div style="font-size: 11px; color: var(--muted-2); margin-top: 4px;" id="detailsTotalDate"></div>
             </div>
         </div>
 
         <div id="savingsListContainer" style="flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column;">
             <!-- 列表将在此处渲染，目前为空状态 -->
-            <div id="savingsEmptyState" style="text-align: center; color: #9ca3af; font-size: 13px; padding: 40px 20px; line-height: 1.6;">
+            <div id="savingsEmptyState" style="text-align: center; color: var(--muted-2); font-size: 13px; padding: 40px 20px; line-height: 1.6;">
                 <div data-i18n="savings_no_data_title">No traffic savings yet.</div>
                 <div data-i18n="savings_no_data_desc" style="font-size: 12px;">Try browsing some ad-heavy websites.</div>
             </div>
@@ -174,9 +168,9 @@
         <div class="glass" style="margin: 12px; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; height: calc(100% - 24px);">
             <!-- 顶部导航 -->
             <div class="sub-view-nav" style="background: transparent; border-radius: 0; border-bottom: 1px solid rgba(0,0,0,0.06); margin: 0; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
-                <button class="btn-back" id="backFromLogs" data-i18n="logs_back" style="background: none; border: none; font-size: 14px; font-weight: 500; color: #3b82f6; cursor: pointer;">返回</button>
-                <div class="sub-view-title" data-i18n="logs_title" style="font-size: 15px; font-weight: 600; color: #1c1c1e;">Today's Block Details</div>
-                <div id="logCountBadge" style="font-size: 11px; font-weight: bold; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 4px 8px; border-radius: 12px;">0 items</div>
+                <button class="btn-back" id="backFromLogs" data-i18n="logs_back" style="background: none; border: none; font-size: 14px; font-weight: 500; color: var(--accent); cursor: pointer;">返回</button>
+                <div class="sub-view-title" data-i18n="logs_title" style="font-size: 15px; font-weight: 600; color: var(--text);">Today's Block Details</div>
+                <div id="logCountBadge" style="font-size: 11px; font-weight: bold; color: var(--accent-green); background: rgba(16, 185, 129, 0.1); padding: 4px 8px; border-radius: 12px;">0 items</div>
             </div>
             
             <!-- 列表容器 -->
@@ -192,18 +186,18 @@
         <div class="glass" style="margin: 12px; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; height: calc(100% - 24px);">
             <!-- 顶部导航栏 (带下划线) -->
             <div class="sub-view-nav" style="background: transparent; border-radius: 0; border-bottom: 1px solid rgba(0,0,0,0.06); margin: 0; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
-                <button class="btn-back" id="backFromStats" data-i18n="logs_back" style="background: none; border: none; font-size: 14px; font-weight: 500; color: #3b82f6; cursor: pointer;">返回</button>
-                <div class="sub-view-title" data-i18n="stats_title" style="font-size: 15px; font-weight: 600; color: #1c1c1e;">累计拦截统计</div>
+                <button class="btn-back" id="backFromStats" data-i18n="logs_back" style="background: none; border: none; font-size: 14px; font-weight: 500; color: var(--accent); cursor: pointer;">返回</button>
+                <div class="sub-view-title" data-i18n="stats_title" style="font-size: 15px; font-weight: 600; color: var(--text);">累计拦截统计</div>
                 <div style="width: 30px;"></div> <!-- 占位符，让标题居中 -->
             </div>
             
             <!-- 数据与列表内容区 -->
             <div style="padding: 16px; flex: 1; overflow-y: auto;">
                 <div style="text-align: center; margin-bottom: 20px;">
-                    <div style="font-size: 12px; color: #6b7280;" data-i18n="stats_total">总计拦截</div>
-                    <!-- 移除了写死的 color: #1c1c1e，适配暗黑模式 -->
+                    <div style="font-size: 12px; color: var(--muted);" data-i18n="stats_total">总计拦截</div>
+                    <!-- 移除了写死的 color: var(--text)，适配暗黑模式 -->
                     <div style="font-size: 36px; font-weight: 700;" id="totalStatsValue">0</div>
-                    <div id="statsTimeRange" style="font-size: 11px; color: #9ca3af; margin-top: 4px;"></div>
+                    <div id="statsTimeRange" style="font-size: 11px; color: var(--muted-2); margin-top: 4px;"></div>
                 </div>
                 <div class="features-header" style="margin-top: 10px;" data-i18n="stats_top_domains">Top 10 拦截域名</div>
                 <div id="topDomainsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
@@ -238,8 +232,8 @@
                     </div>
                 </div>
                 <div class="settings-pane" id="tabWhitelist">
-                    <div class="whitelist-header" data-i18n="settings_wl_list" style="font-weight: bold; margin-bottom: 8px; color: #1c1c1e; font-size: 13px;">白名单列表</div>
-                    <p class="settings-hint" style="text-align:left; margin-bottom: 8px; font-size: 11px; color: #6b7280;" data-i18n="settings_wl_desc">在此列表中的域名将 <strong>停止所有保护</strong>。</p>
+                    <div class="whitelist-header" data-i18n="settings_wl_list" style="font-weight: bold; margin-bottom: 8px; color: var(--text); font-size: 13px;">白名单列表</div>
+                    <p class="settings-hint" style="text-align:left; margin-bottom: 8px; font-size: 11px; color: var(--muted);" data-i18n="settings_wl_desc">在此列表中的域名将 <strong>停止所有保护</strong>。</p>
                     <div class="whitelist-add-row" id="wlAddRow" style="display: flex; gap: 8px; margin-bottom: 12px;">
                         <input type="text" id="whitelistInput" placeholder="example.com" class="auth-input" style="padding: 8px 12px; font-size: 12px; flex: 1; border-radius: 8px; border: 1px solid #ddd; background: #fff;">
                         <button class="auth-primary-btn" id="addWhitelistBtn" style="width: auto; padding: 0 12px; border-radius: 8px;" data-i18n="settings_wl_add">添加</button>
@@ -251,8 +245,8 @@
                 <div class="settings-pane" id="tabPrivacy">
                     <div style="padding: 10px 0; display: flex; flex-direction: column; gap: 12px;">
                         <div class="feature-text">
-                            <div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_share_intel" style="font-weight: bold; font-size: 13px; color: #1c1c1e; margin-bottom: 4px;">参与威胁情报共享 (匿名)</div>
-                            <div class="feature-desc" style="font-size: 12px !important; color: #6b7280 !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_share_intel_desc" style="font-size: 11px; color: #6b7280; line-height: 1.4;">允许将脱敏后的可疑域名发送到云端，帮助改进拦截模型。默认关闭。</div>
+                            <div class="feature-name" style="font-size: 14px !important; font-weight: 600 !important; display: block !important; margin-bottom: 4px !important;" data-i18n="feat_share_intel" style="font-weight: bold; font-size: 13px; color: var(--text); margin-bottom: 4px;">参与威胁情报共享 (匿名)</div>
+                            <div class="feature-desc" style="font-size: 12px !important; color: var(--muted) !important; display: block !important; line-height: 1.4 !important;" data-i18n="feat_share_intel_desc" style="font-size: 11px; color: var(--muted); line-height: 1.4;">允许将脱敏后的可疑域名发送到云端，帮助改进拦截模型。默认关闭。</div>
                         </div>
                         <div>
                             <label class="ios-switch mini"><input type="checkbox" id="shareThreatCandidatesToggle"><span class="switch-track"><span class="switch-thumb"><svg class="icon-check" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="icon-ring"></span></span></span></label>
@@ -265,15 +259,15 @@
 
     <!-- 底部导航栏 -->
     <nav class="bottom-nav glass" style="position: fixed; bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-around; align-items: center; height: 60px; z-index: 999;">
-        <div class="bottom-nav-item active" id="navHome" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: #10b981;">
+        <div class="bottom-nav-item active" id="navHome" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--accent-green);">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             <span style="font-size: 10px; font-weight: 600;" data-i18n="nav_home">Home</span>
         </div>
-        <div class="bottom-nav-item" id="navProtect" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: #9ca3af;">
+        <div class="bottom-nav-item" id="navProtect" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--muted-2);">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             <span style="font-size: 10px; font-weight: 600;" data-i18n="nav_protect">Protect</span>
         </div>
-        <div class="bottom-nav-item" id="navSettings" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: #9ca3af;">
+        <div class="bottom-nav-item" id="navSettings" style="display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--muted-2);">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             <span style="font-size: 10px; font-weight: 600;" data-i18n="nav_settings">Settings</span>
         </div>
@@ -283,18 +277,30 @@
     <script src="i18n.js"></script>
 
     
-    <!-- Support 弹窗 -->
+    
+    <!-- Pause Confirm Modal -->
+    <div id="pauseConfirmModal" class="support-modal-overlay hidden">
+        <div class="support-modal-content glass">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text);" data-i18n="pause_title">Pause protection on this site?</div>
+            <div style="font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 20px;" data-i18n="pause_desc">Protection will be temporarily disabled for this domain. You can re-enable it anytime.</div>
+            <div style="display: flex; gap: 10px;">
+                <button id="cancelPauseBtn" style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--btn-bg); color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer;" data-i18n="btn_cancel">Cancel</button>
+                <button id="confirmPauseBtn" style="flex: 1; padding: 10px; border-radius: 10px; border: none; background: #F0603E; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;" data-i18n="pause_confirm">Pause</button>
+            </div>
+        </div>
+    </div>
+<!-- Support 弹窗 -->
     <div id="supportModal" class="support-modal-overlay">
         <div class="support-modal-content glass">
             <div style="font-size: 28px; margin-bottom: 12px;">☕</div>
-            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #1c1c1e;" data-i18n="support_title">Support the Developer</div>
-            <div style="font-size: 12px; color: #6b7280; line-height: 1.6; margin-bottom: 20px;">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text);" data-i18n="support_title">Support the Developer</div>
+            <div style="font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 20px;">
                 <span data-i18n="support_desc">This tool is maintained by an independent developer. If you find it useful and want to show your support, you can buy me a coffee!</span>
-                <div style="font-size: 13px; color: #6b7280; margin-top: 10px;"><span data-i18n="support_contact">Contact:</span> <a href="mailto:dewsecure9@gmail.com" style="color: #3b82f6; text-decoration: none;">dewsecure9@gmail.com</a></div>
+                <div style="font-size: 13px; color: var(--muted); margin-top: 10px;"><span data-i18n="support_contact">Contact:</span> <a href="mailto:dewsecure9@gmail.com" style="color: var(--accent); text-decoration: none;">dewsecure9@gmail.com</a></div>
             </div>
             <div style="display: flex; gap: 10px;">
-                <button id="closeSupportModal" style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1); background: rgba(255,255,255,0.8); color: #4b5563; font-size: 13px; font-weight: 500; cursor: pointer;" data-i18n="btn_cancel">Cancel</button>
-                <a href="https://buymeacoffee.com/zero60391" target="_blank" style="flex: 1; padding: 10px; border-radius: 10px; border: none; background: #3b82f6; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 6px rgba(59,130,246,0.3);" data-i18n="btn_support">Support</a>
+                <button id="closeSupportModal" style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--btn-bg); color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer;" data-i18n="btn_cancel">Cancel</button>
+                <a href="https://buymeacoffee.com/zero60391" target="_blank" style="flex: 1; padding: 10px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 6px rgba(59,130,246,0.3);" data-i18n="btn_support">Support</a>
             </div>
         </div>
     </div>

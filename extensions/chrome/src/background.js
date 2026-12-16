@@ -34,6 +34,7 @@ import { initSchedules } from './background/schedules.js';
 import { bootstrapDNR } from './background/dnr-bootstrap.js';
 import { loadBgI18n } from './background/i18n.js';
 import { ensureAlarm } from './background/alarmHelper.js';
+import { initContextMenus } from './background/contextMenus.js';
 
 // ==========================================
 // 🚀 顶层初始化
@@ -78,6 +79,7 @@ initDevice();      // 设备上报 + Firefox 侧边栏
 initSchedules();   // 威胁情报 + 模型更新定时任务
 bootstrapDNR();
 initCssInjector();
+initContextMenus();
 checkAndUpdatePhishModel({ force: false }).catch(() => {});
 loadBgI18n();      // 后台多语言引擎
 

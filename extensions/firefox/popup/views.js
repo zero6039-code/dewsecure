@@ -14,10 +14,9 @@ export function updateSiteSwitch(isProtected, host) {
     const switchEl = document.getElementById('siteSwitch');
     const domainEl = document.getElementById('siteDomain');
     const labelEl  = document.getElementById('siteLabel');
-    const statusEl = document.getElementById('status');
     const featuresCard = document.querySelector('.features-card');
 
-    if (!switchEl || !statusEl) return;
+    if (!switchEl) return;
 
     switchEl.disabled = false;
     const wrap = document.getElementById('siteSwitchWrap');
@@ -34,13 +33,9 @@ export function updateSiteSwitch(isProtected, host) {
 
     if (isProtected) {
         if (labelEl) labelEl.textContent = window.t('site_on');
-        statusEl.textContent = window.t('status_active');
-        statusEl.className = 'status-badge active';
         if (featuresCard) featuresCard.classList.remove('disabled');
     } else {
         if (labelEl) labelEl.textContent = window.t('site_off');
-        statusEl.textContent = window.t('status_paused');
-        statusEl.className = 'status-badge paused';
         if (featuresCard) featuresCard.classList.add('disabled');
     }
 }
@@ -60,11 +55,6 @@ export function disableSiteSwitch() {
     }
     if (document.getElementById('siteDomain')) document.getElementById('siteDomain').textContent = '—';
     if (document.getElementById('siteLabel')) document.getElementById('siteLabel').textContent = window.t('unsupported_page');
-    const statusEl = document.getElementById('status');
-    if (statusEl) {
-        statusEl.textContent = window.t('status_unavailable');
-        statusEl.classList.remove('active', 'paused');
-    }
 }
 
 export function switchView(viewId) {
