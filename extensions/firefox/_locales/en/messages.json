@@ -1,0 +1,44 @@
+{
+  "menu_report": {
+    "message": "Report Missing"
+  },
+  "menu_false_block": {
+    "message": "False Block"
+  },
+  "ui_missing_title": {
+    "message": "Missing Ad"
+  },
+  "ui_false_title": {
+    "message": "False Block"
+  },
+  "ui_target_host": {
+    "message": "Target Host"
+  },
+  "ui_third_party": {
+    "message": "3rd-Party Domains"
+  },
+  "ui_dom_depth": {
+    "message": "DOM Depth"
+  },
+  "ui_success": {
+    "message": "Data extracted successfully"
+  },
+  "ui_btn_cancel": {
+    "message": "Cancel"
+  },
+  "ui_btn_report": {
+    "message": "Confirm Report"
+  },
+  "msg_submit_success": {
+    "message": "Report submitted successfully. Thank you!"
+  },
+  "msg_submit_fail": {
+    "message": "Submit failed: "
+  },
+  "msg_submit_frequent": {
+    "message": "Too frequent! Please wait a minute."
+  },
+  "msg_duplicate": {
+    "message": "You have already reported this site today."
+  }
+}

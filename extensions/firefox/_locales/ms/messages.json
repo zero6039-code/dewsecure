@@ -1,0 +1,44 @@
+{
+  "menu_report": {
+    "message": "Lapor Terlepas"
+  },
+  "menu_false_block": {
+    "message": "Salah Blok"
+  },
+  "ui_missing_title": {
+    "message": "Terlepas"
+  },
+  "ui_false_title": {
+    "message": "Salah Blok"
+  },
+  "ui_target_host": {
+    "message": "Hos Sasaran"
+  },
+  "ui_third_party": {
+    "message": "Domain Pihak Ke-3"
+  },
+  "ui_dom_depth": {
+    "message": "Kedalaman DOM"
+  },
+  "ui_success": {
+    "message": "Data berjaya diekstrak"
+  },
+  "ui_btn_cancel": {
+    "message": "Batal"
+  },
+  "ui_btn_report": {
+    "message": "Sahkan Laporan"
+  },
+  "msg_submit_success": {
+    "message": "Laporan berjaya dihantar. Terima kasih!"
+  },
+  "msg_submit_fail": {
+    "message": "Gagal menghantar: "
+  },
+  "msg_submit_frequent": {
+    "message": "Terlalu kerap! Sila tunggu sebentar."
+  },
+  "msg_duplicate": {
+    "message": "Anda sudah melaporkan laman ini hari ini."
+  }
+}

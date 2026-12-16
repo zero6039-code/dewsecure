@@ -1,0 +1,44 @@
+{
+  "menu_report": {
+    "message": "누락 보고"
+  },
+  "menu_false_block": {
+    "message": "오탐 신고"
+  },
+  "ui_missing_title": {
+    "message": "누락 신고"
+  },
+  "ui_false_title": {
+    "message": "오탐 신고"
+  },
+  "ui_target_host": {
+    "message": "대상 호스트"
+  },
+  "ui_third_party": {
+    "message": "제3자 도메인"
+  },
+  "ui_dom_depth": {
+    "message": "DOM 깊이"
+  },
+  "ui_success": {
+    "message": "데이터 추출 성공"
+  },
+  "ui_btn_cancel": {
+    "message": "취소"
+  },
+  "ui_btn_report": {
+    "message": "신고 확인"
+  },
+  "msg_submit_success": {
+    "message": "보고서가 제출되었습니다. 감사합니다!"
+  },
+  "msg_submit_fail": {
+    "message": "제출 실패: "
+  },
+  "msg_submit_frequent": {
+    "message": "너무 자주 요청했습니다. 잠시 후 다시 시도하세요."
+  },
+  "msg_duplicate": {
+    "message": "오늘 이미 이 사이트를 신고했습니다."
+  }
+}
