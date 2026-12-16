@@ -101,8 +101,10 @@ import { initProcedural } from './content/proceduralCosmetic.js';
         let __wlHit = false;
         try {
             if (!globalThis.__DS_SETTINGS_CACHE) {
-                const __g = await chrome.storage.local.get('dewsecure_settings');
-                globalThis.__DS_SETTINGS_CACHE = __g.dewsecure_settings || {};
+                try {
+                    const __s = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
+                    globalThis.__DS_SETTINGS_CACHE = __s || {};
+                } catch (_) { globalThis.__DS_SETTINGS_CACHE = {}; }
                 chrome.storage.onChanged.addListener((ch, area) => {
                     if (area === 'local' && ch.dewsecure_settings) {
                         globalThis.__DS_SETTINGS_CACHE = ch.dewsecure_settings.newValue || {};
@@ -187,8 +189,8 @@ import { initProcedural } from './content/proceduralCosmetic.js';
                     if (window.top === window) {
                         initUnwrapLinks();
                         initOverlayCleaner({ isPaused: () => document.documentElement.hasAttribute('data-dewsecure-paused') });
-                        chrome.storage.local.get(['cmp_rules', 'procedural_rules'], async (r) => {
-                            if (!r) return;
+                        chrome.runtime.sendMessage({ type: 'GET_CMP_RULES' }, async (r) => {
+                            if (chrome.runtime.lastError || !r) return;
                             if (!isFinancialSite(host) && settings.hideCookieNotices !== false
                                 && Array.isArray(r.cmp_rules) && r.cmp_rules.length) {
                                 const out = await autoRejectCookies(r.cmp_rules);
@@ -225,8 +227,10 @@ import { initProcedural } from './content/proceduralCosmetic.js';
     }
 
     init();
+(function(){ if (location.protocol !== 'https:' && location.protocol !== 'http:') return; if (typeof chrome === 'undefined' || !chrome.runtime?.id) return; try { chrome.runtime.sendMessage({ type: 'GET_YT_OTA' }, (g) => { if (chrome.runtime.lastError || !g) return; const c = g.cfg; if (c && state.toPage) state.toPage.postMessage({ type: "YT_OTA", cfg: c }); }); } catch (_) {} })();
 })();
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg && msg.type === "YT_OTA_UPDATE") { try { state.toPage && state.toPage.postMessage({ type: "YT_OTA", cfg: msg.cfg }); } catch (_) {} return; }
     if (msg.type === 'TOGGLE_PROTECTION') {
         if (msg.enabled === false) {
             document.documentElement.setAttribute('data-dewsecure-paused', 'true');
@@ -264,3 +268,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return true;
     }
 });
+
+// === YouTube 诊断监听（MAIN world CustomEvent → storage）===
+(() => {
+  const RING = 30;
+  const write = (kind, detail) => {
+    // 生产关闭：需本地调试时手动打开
+    // try { console.log("[DS-YT] write called", kind, detail); } catch (_) {}
+    if (typeof chrome === 'undefined' || !chrome.runtime?.id) return;
+    try { JSON.parse(detail); } catch (e) { try { console.warn('[DS-YT] diag parse fail', e); } catch (_) {} return; }
+    try { chrome.runtime.sendMessage({ type: 'YT_DIAG_WRITE', kind, detail }).catch(() => {}); } catch (_) {}
+  };
+  window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='main') write('main', e.data.data); });
+  window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='skip') write('skip', e.data.data); });
+})();

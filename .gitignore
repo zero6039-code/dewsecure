@@ -96,3 +96,6 @@ releases/
 keystore.properties
 *.jks
 extensions/chrome/_metadata/
+
+*.bak
+*.bak.*

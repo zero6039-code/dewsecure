@@ -37,9 +37,7 @@
         "src/content.js"
       ],
       "run_at": "document_start",
-      "all_frames": true,
-      "match_about_blank": true,
-      "match_origin_as_fallback": true
+      "all_frames": true
     },
     {
       "matches": [
@@ -53,6 +51,30 @@
       "all_frames": true,
       "match_about_blank": true,
       "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "src/youtube/yt-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "src/youtube/yt-skip.js"
+      ],
+      "css": [
+        "src/youtube/yt-hide.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ],
   "declarative_net_request": {

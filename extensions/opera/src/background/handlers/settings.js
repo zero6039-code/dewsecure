@@ -62,3 +62,8 @@ export async function handleUpdateSettings(message) {
     if (hasDnrChange) await updateDNRRulesets(currentSettings.dnrEnabled, currentSettings.blockTrackers);
     return { ok: true };
 }
+
+export async function handleGetCmpRules() {
+    const { cmp_rules, procedural_rules } = await chrome.storage.local.get(['cmp_rules', 'procedural_rules']);
+    return { cmp_rules: cmp_rules || [], procedural_rules: procedural_rules || [] };
+}
