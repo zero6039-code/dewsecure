@@ -1,5 +1,5 @@
 import { getDomain } from 'tldts';
-export const SIMPLE_KEYS = new Set(['dnrEnabled', 'antiHijackEnabled', 'phishingEnabled', 'intelEnabled', 'aiFourEnabled', 'aiEnabled', 'antiBypassEnabled', 'blockTrackers', 'hideCookieNotices', 'hideAdPlaceholders', 'blockSocialTrackers', 'shareThreatCandidates']);
+export const SIMPLE_KEYS = new Set(['dnrEnabled', 'antiHijackEnabled', 'phishingEnabled', 'intelEnabled', 'aiFourEnabled', 'aiEnabled', 'antiBypassEnabled', 'blockTrackers', 'hideCookieNotices', 'hideAdPlaceholders', 'blockSocialTrackers', 'ytAdblockEnabled', 'shareThreatCandidates']);
 export function isValidWhitelistDomain(domain) {
     if (typeof domain !== 'string' || domain.length > 253 || !/^[a-z0-9.-]+$/i.test(domain)) return false;
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(domain)) return false;

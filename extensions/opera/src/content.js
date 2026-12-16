@@ -282,3 +282,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='main') write('main', e.data.data); });
   window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='skip') write('skip', e.data.data); });
 })();
+
+// === YouTube Adblock 开关状态同步到页面世界 ===
+(function(){
+  if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+  if (typeof chrome === 'undefined' || !chrome.runtime?.id) return;
+  if (location.hostname !== 'youtube.com' && !location.hostname.endsWith('.youtube.com')) return;
+  try {
+    chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (s) => {
+      if (chrome.runtime.lastError || !s) return;
+      window.postMessage({ type: 'DS_YT_ENABLED', enabled: s.ytAdblockEnabled !== false }, '*');
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.dewsecure_settings) {
+        const nv = changes.dewsecure_settings.newValue || {};
+        window.postMessage({ type: 'DS_YT_ENABLED', enabled: nv.ytAdblockEnabled !== false }, '*');
+      }
+    });
+  } catch (_) {}
+})();

@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS = {
     dnrEnabled: true, antiHijackEnabled: true, phishingEnabled: true, intelEnabled: true,
     aiFourEnabled: true, aiEnabled: true, antiBypassEnabled: true,
     blockTrackers: true, hideCookieNotices: true, hideAdPlaceholders: true,
-    blockSocialTrackers: true, whitelist: [], tempWhitelist: [], 
+    blockSocialTrackers: true, ytAdblockEnabled: true, whitelist: [], tempWhitelist: [], 
     
 };
 

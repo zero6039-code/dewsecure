@@ -160,7 +160,8 @@ export async function updateUserUI(user) {
         'cookieToggle': 'hideCookieNotices', 'placeholderToggle': 'hideAdPlaceholders',
         'socialToggle': 'blockSocialTrackers',
         'phishingToggle': 'phishingEnabled', 'intelToggle': 'intelEnabled',
-        'aiFourToggle': 'aiFourEnabled'
+        'aiFourToggle': 'aiFourEnabled',
+        'ytAdblockToggle': 'ytAdblockEnabled'
     };
     const { dewsecure_settings: settings } = await chrome.storage.local.get('dewsecure_settings');
     const s = settings || {};

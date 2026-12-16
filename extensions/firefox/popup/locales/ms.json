@@ -31,6 +31,8 @@
   "dash_load_failed": "Gagal memuatkan data. Sila muat semula.",
   "feat_ai": "Pengesanan Masa Nyata Pintar AI",
   "feat_ai_desc": "Mengenal pasti iklan dan ancaman yang tidak ditangkap",
+  "feat_yt": "Penghalang Iklan YouTube",
+  "feat_yt_desc": "Menyekat iklan video dan sepanduk YouTube",
   "feat_antiblock": "Perlindungan Anti-Adblock",
   "feat_antiblock_desc": "Menghalang laman daripada mengesan penyekat",
   "feat_clickjack": "Anti-Clickjacking",

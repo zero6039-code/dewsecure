@@ -31,6 +31,8 @@
   "dash_load_failed": "Error al cargar datos. Por favor, actualiza.",
   "feat_ai": "Detección inteligente en tiempo real por IA",
   "feat_ai_desc": "Identifica anuncios y amenazas no capturados",
+  "feat_yt": "Bloqueador de anuncios de YouTube",
+  "feat_yt_desc": "Bloquea anuncios de video y banners de YouTube",
   "feat_antiblock": "Protección anti-adblock",
   "feat_antiblock_desc": "Evita que los sitios detecten el bloqueador",
   "feat_clickjack": "Anti-Clickjacking",

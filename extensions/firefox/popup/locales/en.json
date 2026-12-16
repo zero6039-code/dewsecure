@@ -31,6 +31,8 @@
   "dash_load_failed": "Failed to load data. Please refresh and try again.",
   "feat_ai": "AI Smart Real-time Detection",
   "feat_ai_desc": "Identifies uncaptured ads and threats",
+  "feat_yt": "YouTube Adblock",
+  "feat_yt_desc": "Blocks YouTube video ads and banners",
   "feat_antiblock": "Anti-Adblock Protection",
   "feat_antiblock_desc": "Prevents sites from detecting the blocker",
   "feat_clickjack": "Anti-Clickjacking",

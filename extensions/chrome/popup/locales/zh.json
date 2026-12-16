@@ -31,6 +31,8 @@
   "dash_load_failed": "加载数据失败，请刷新重试。",
   "feat_ai": "AI 智能实时检测",
   "feat_ai_desc": "识别规则库未收录的广告与威胁",
+  "feat_yt": "YouTube 广告拦截",
+  "feat_yt_desc": "拦截 YouTube 视频广告与横幅",
   "feat_antiblock": "反反拦截保护",
   "feat_antiblock_desc": "防止网站检测拦截器",
   "feat_clickjack": "防点击劫持 (防弹窗)",

@@ -31,6 +31,8 @@
   "dash_load_failed": "데이터를 불러오지 못했습니다. 새로고침하세요.",
   "feat_ai": "AI 스마트 실시간 탐지",
   "feat_ai_desc": "포착되지 않은 광고 및 위협 식별",
+  "feat_yt": "YouTube 광고 차단",
+  "feat_yt_desc": "YouTube 동영상 광고 및 배너 차단",
   "feat_antiblock": "안티 애드블록 방지",
   "feat_antiblock_desc": "사이트가 차단기를 감지하지 못하도록 방지",
   "feat_clickjack": "클릭재킹 방지",
