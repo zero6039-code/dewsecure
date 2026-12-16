@@ -124,11 +124,6 @@ export function initMessaging() {
                 });
                 return true; // 异步，保持信道
 
-            case 'CHECK_URL_AI':
-                runAICheck(message.url, sender?.tab?.id);
-                sendResponse({ ok: true });
-                return false; // 同步结束，无需 hold
-
             // --- 2. 登录/模型状态同步 ---
             case 'MODEL_UPDATED':
                 import('./ai.js').then(m => m.invalidateAIModelCache()).catch(() => {});
