@@ -64,11 +64,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 const redirectChains = new Map(); // tabId -> { hops: [], t }
 
 export function initNavigation() {
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-        if (changeInfo.status === 'complete' && tab.url && tab.url.startsWith('http')) {
-            runAICheck(tab.url, tabId);
-        }
-    });
+    // S-3: 删除无效 tabs.onUpdated → runAICheck（isThirdParty=false 立即 return）；实时入口为 messaging.js CHECK_THIRD_PARTY_HOSTS
 
     if (chrome.webNavigation && chrome.webNavigation.onBeforeNavigate) {
         const blockedTabs = new Map();

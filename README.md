@@ -14,10 +14,10 @@ DewSecure is a user-side **Content Optimization and Security Engine** powered by
 ## ✨ Key Features
 - 🤖 **AI-Driven Interception**: Moving beyond manual filter lists to semantic URL classification.
 - 🔒 **Federated Learning**: Continuous model improvement without compromising user privacy.
-- 🚀 **Lightweight & Blazing Fast**: On-device classifiers (logistic regression + LightGBM), inference latency < 5ms.
+- 🚀 **Lightweight & Blazing Fast**: On-device lightweight ML (linear SGD logistic regression for ads/trackers + LightGBM GBDT for phishing), inference latency < 5ms.
 - 🛡️ **Dual-Engine Architecture**:
   - *Rule-based Layer*: 110,000+ high-efficiency DNR rules compiled into an ultra-fast **FST (Finite State Transducer)** for microsecond-level lookups.
-  - *AI Layer*: Deep learning for zero-day threats and unknown trackers.
+  - *AI Layer*: Lightweight ML (linear + gradient-boosted trees) for zero-day threats and unknown trackers.
 - 🌍 **Cross-Platform**: System-wide protection on **Android**, plus Chrome / Firefox / Edge / Opera extensions.
 
 

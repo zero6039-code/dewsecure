@@ -64,10 +64,21 @@ export async function clearModelCache() {
 }
 function parseVer(v) {
     if (!v) return 0;
-    const m = String(v).match(/V?(\d+)/i);
+    const s = String(v).trim();
+    if (/^\d{10}$/.test(s)) return parseInt(s, 10);
+    const m = s.match(/V?(\d+)/i);
     return m ? parseInt(m[1], 10) : 0;
 }
-function isValidModelShape(modelJson) {
+const FEATURE_SPEC_VERSION = 1;
+function isValidModelShape(modelJson, meta) {
+    if (meta && meta.featureSpecVersion != null && Number(meta.featureSpecVersion) !== FEATURE_SPEC_VERSION) {
+        console.warn(`[ModelManager] featureSpecVersion mismatch (remote=${meta.featureSpecVersion}, local=${FEATURE_SPEC_VERSION})，保留旧模型`);
+        return false;
+    }
+    if (modelJson && modelJson.featureSpecVersion != null && Number(modelJson.featureSpecVersion) !== FEATURE_SPEC_VERSION) {
+        console.warn(`[ModelManager] modelJson.featureSpecVersion mismatch`);
+        return false;
+    }
     if (!modelJson || typeof modelJson !== 'object') return false;
     const { coef, intercept } = modelJson;
     if (!Array.isArray(coef) || coef.length !== 3) return false;
