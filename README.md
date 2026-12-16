@@ -54,3 +54,15 @@ dewsecure/
 ## 🚀 CI/CD & Automation
 - **Daily Model Training**: Automated pipeline extracting latest threat intel, Ed25519 signing, Golden Set validation, and deployment to Cloudflare R2 (public static CDN) for client-side OTA updates.
 - **Automated Release**: Multi-browser zip generation via tagging.
+
+DewSecure: A security engine for a more beloved web experience.
+
+Free and powered by ultra-fast on-device AI and 110,000+ DNR (Declarative Net Request) rules, it instantly neutralizes phishing attempts, trackers, intrusive pop-ups, unwanted ads, and YouTube ads—no subscription required.
+
+🛡️ Privacy by Design: All URL analysis and AI-driven processing run entirely on your device. We never collect your personal data or browsing history.
+
+✨ Free forever. No account. No paywall.
+🚀 Block ads beyond banners—including YouTube video ads.
+⚡ Microsecond rule matching + <5ms on-device AI inference.
+
+Enjoy a safer, faster, cleaner web—empowered by digital security.
