@@ -90,11 +90,28 @@ export function initStatsListener() {
         } catch(e) {}
     }
 
+    // 4. Firefox 生产计数：webRequest.onBeforeRequest（不依赖 about:config）
+    if (!chrome.declarativeNetRequest?.getMatchedRules || typeof browser !== 'undefined') {
+        const filter = { urls: ['<all_urls>'] };
+        chrome.webRequest.onBeforeRequest.addListener(
+            (details) => {
+                if (details.url && !details.url.includes('dewsecure.com')) {
+                    recordBlock(details.url, 'webrequest-intercept');
+                }
+            },
+            filter,
+            ['blocking']
+        );
+        return; // 跳过 getMatchedRules 分支
+    }
+
     // 4. 游标与节流持久化，按规则过滤
     if (chrome.declarativeNetRequest?.getMatchedRules) {
-        const BLOCK_RULESETS = new Set(['ads', 'trackers', 'malware']); // 补充 manifest 静态规则集
+        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_'];
+        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware']);
         const isBlockRule = ({ rulesetId, ruleId }) =>
-            BLOCK_RULESETS.has(rulesetId) ||
+            BLOCK_RULESET_PREFIXES.some(p => (rulesetId || '').startsWith(p)) ||
+            BLOCK_RULESETS_EXACT.has(rulesetId) ||
             (rulesetId === '_dynamic' && ((ruleId >= 900000 && ruleId < 901000) || ruleId >= 1000000));
 
         let isFetching = false;

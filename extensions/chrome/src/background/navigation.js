@@ -8,7 +8,7 @@ import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
 // 🚀 P-3 优化：静态导入，消除每次导航时的动态 import 开销
-import { assess } from './phishingDetector.js';
+import { assess, isSafeHost } from './phishingDetector.js';
 import { getDomain } from 'tldts';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
@@ -144,6 +144,10 @@ export function initNavigation() {
                     heurFlag = finding.flag;
                     heurScore = finding.score || 0;
                     heurReasons = finding.reasons || [];
+                }
+
+                if (isSafeHost(details.url)) {
+                    return; // 官方域豁免：避免 AI 对 mozilla.org 子域误报 ai-high-confidence
                 }
 
                 let aiProb = 0;

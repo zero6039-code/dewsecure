@@ -7,7 +7,7 @@ const RISKY_SUFFIX = new Set(['xyz', 'top', 'cc', 'tk', 'ml', 'ga', 'cf', 'gq', 
 const KEYWORDS = ['login', 'signin', 'verify', 'secure', 'account', 'billing', 'recovery', 'unlock', 'confirm'];
 
 const SAFE_HOSTS = [
-    'dewsecure.com', 'dev.dewsecure.com', 'youtube.com', 'facebook.com',
+    'dewsecure.com', 'dev.dewsecure.com', 'mozilla.org', 'firefox.com', 'youtube.com', 'facebook.com',
     'twitter.com', 'x.com', 'instagram.com', 'linkedin.com', 'wikipedia.org',
     'cloudflare.com', 'reddit.com'
     // 移除 google.com, microsoft.com, apple.com, amazon.com，交由 BRAND_DOMAINS 官方域白名单处理
@@ -99,6 +99,15 @@ export function assess(url) {
 
     // 总得分 >= 3 即拦截
     return { flag: score >= 3, reasons, score };
+}
+
+export function isSafeHost(url) {
+    try {
+        const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+        return SAFE_HOSTS.some(safe => host === safe || host.endsWith('.' + safe));
+    } catch (e) {
+        return false;
+    }
 }
 
 export function detectBrandPhishing(url) {
