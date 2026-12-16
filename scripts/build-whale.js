@@ -28,7 +28,7 @@ const manifestPath = path.join(whaleDistDir, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
 // 🌟 核心修改：强制覆盖 Whale 的版本号，避免小于商店的 1.2.71
-const WHALE_VERSION = "1.2.82";
+const WHALE_VERSION = "1.3.0";
 manifest.version = WHALE_VERSION;
 
 // 移除 Whale 不支持的 identity 权限，移除商店专用的 key
