@@ -13,6 +13,7 @@ const MESSAGE_POLICY = {
     'CHECK_URL_AI': ['contentScript', 'extensionPage'],
     'DOM_AD_HIDDEN': ['contentScript', 'extensionPage'],
     'GET_SETTINGS': ['contentScript', 'extensionPage'],
+  'GET_I18N_DICT': ['contentScript', 'extensionPage'], // 🔧 C1 补齐：content script 需要多语言字典
     'MODEL_UPDATED': ['extensionPage'],
     'FORCE_DOWNLOAD': ['extensionPage'],
     'FETCH_IMAGE_FOR_QR': ['contentScript', 'extensionPage'],
@@ -27,7 +28,24 @@ const MESSAGE_POLICY = {
     'ADD_WHITELIST': ['extensionPage'],
     'REMOVE_WHITELIST': ['extensionPage'],
     'CHECK_UPDATE': ['extensionPage'],
+  'PAGE_FACTS': ['contentScript'], // 🔒 仅内容脚本可上报页面事实
 };
+
+
+function sanitizeFacts(x, tabHost) {
+    if (!x || typeof x !== 'object' || x.host !== tabHost) return null;
+    const arr = (a, n) => (Array.isArray(a) ? a.filter(s => typeof s === 'string' && s.length < 254).slice(0, n) : []);
+    const num = (v) => (Number.isFinite(v) ? v : 0);
+    return {
+        host: tabHost,
+        hasPw: !!x.hasPw, hasOtp: !!x.hasOtp, hasCard: !!x.hasCard, hasSeed: !!x.hasSeed,
+        formHosts: arr(x.formHosts, 5), formDataUrl: !!x.formDataUrl,
+        claimText: typeof x.claimText === 'string' ? x.claimText.slice(0, 300) : '',
+        iconHosts: arr(x.iconHosts, 3), imgHosts: arr(x.imgHosts, 12),
+        linkCount: num(x.linkCount), deadLinkRatio: num(x.deadLinkRatio), sameHostLinkRatio: num(x.sameHostLinkRatio),
+        inlineScriptBytes: num(x.inlineScriptBytes), obfuscated: !!x.obfuscated
+    };
+}
 
 function isExtensionPage(sender) {
     if (!sender) return false;
@@ -91,7 +109,7 @@ export function initMessaging() {
             return true; // 异步保持通道开启
 
         case 'THIRD_PARTY_HOSTS':
-                if (!sender.tab) return false;
+                if (!sender.tab) { sendResponse({ ok: false, error: 'no_tab' }); return false; }
                 chrome.storage.local.get('dewsecure_settings').then(res => {
                     const settings = res.dewsecure_settings || {};
                     if (settings.aiFourEnabled === false || settings.aiEnabled === false) {
@@ -130,6 +148,24 @@ export function initMessaging() {
                 sendResponse({ ok: true });
                 return false;
 
+
+            case 'PAGE_FACTS':
+                (async () => {
+                    try {
+                        const tab = sender.tab;
+                        if (!tab || sender.frameId !== 0) return sendResponse({ warn: false });
+                        let tabHost = '';
+                        try { tabHost = new URL(tab.url).hostname.toLowerCase(); } catch {}
+                        const f = sanitizeFacts(message.facts, tabHost);
+                        if (!f) return sendResponse({ warn: false });
+                        const key = 'pu_' + tab.id;
+                        const prior = (await chrome.storage.session.get(key))[key];
+                        const { fuse } = await import('./phishFusion.js');
+                        sendResponse(fuse(f, prior && prior.host === f.host ? prior : null));
+                    } catch { sendResponse({ warn: false }); }
+                })();
+                return true;
+
             case 'CHECK_UPDATE':
                 checkAndUpdateModel().then(res => sendResponse(res)).catch(() => sendResponse({ updated: false }));
                 return true;
@@ -150,6 +186,13 @@ export function initMessaging() {
                     sendResponse({ ok: false, error: 'Invalid download token' });
                 }
                 return false;
+
+            case 'DEW_REMOVE_CSS':
+                if (!sender.tab) { sendResponse({ ok: false }); return false; }
+                chrome.scripting.removeCSS({ target: { tabId: sender.tab.id, allFrames: true }, files: ['src/css/ads.css', 'src/css/cookie.css'] })
+                    .then(() => sendResponse({ ok: true }))
+                    .catch(() => sendResponse({ ok: false }));
+                return true;
 
             // --- 3. 其余核心业务全部交由 handleMessage 处理 ---
             default:

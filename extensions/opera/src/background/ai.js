@@ -265,7 +265,7 @@ export function invalidateAIModelCache() {
 
 // 🛡️ 串行分配 AI 拦截规则 ID，限 3000 条，FIFO 淘汰（避免 session 规则配额耗尽）
 const AI_MAX_RULES = 3000;
-export async function addAiBlock(domain) {
+export async function addAiBlock(domain, { ttlMs = 0 } = {}) {
     return withLock(async () => {
         const { aiRules = [], nextAIRuleId = 8_000_000 } =
             await chrome.storage.session.get(['aiRules', 'nextAIRuleId']);
@@ -284,15 +284,29 @@ export async function addAiBlock(domain) {
                 }
             }]
         });
-        aiRules.push({ id, d: domain });
+        aiRules.push({ id, d: domain, exp: ttlMs ? Date.now() + ttlMs : 0 });
         await chrome.storage.session.set({ aiRules, nextAIRuleId: id + 1 });
     });
+}
+
+async function pruneExpiredAiRules() {
+    try {
+        const { aiRules = [] } = await chrome.storage.session.get('aiRules');
+        const now = Date.now();
+        const expired = aiRules.filter(r => r.exp && r.exp < now);
+        if (!expired.length) return;
+        await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: expired.map(r => r.id) });
+        const kept = aiRules.filter(r => !r.exp || r.exp >= now);
+        await chrome.storage.session.set({ aiRules: kept });
+        console.log(`🧹 [AI] 清理 ${expired.length} 条 TTL 过期规则`);
+    } catch (e) {}
 }
 
 export async function runAICheck(url, tabId = null, isThirdParty = false) {
     try {
         await loadCheckedDomains(); // 🚀 恢复休眠前的状态
         await loadHostRefs(); // 📊 恢复跨站引用计数
+        await pruneExpiredAiRules();
         const domain = isThirdParty ? url : new URL(url).hostname;
         if (AI_CHECKED_DOMAINS.has(domain)) return;
         
@@ -378,51 +392,43 @@ export async function runAICheck(url, tabId = null, isThirdParty = false) {
             }
 
             // ==========================================
-            // 🚀 M-7 核心重构：多信号交叉验证 (3 种独立信号)
+            // 🚀 S-3 修复：解除三信号死锁，AI 可独立拦截新域名
+            // 安全网保留：仅第三方、HARD_SAFE 跳过、置信度阈值、TTL 可回滚
+            // 跨站引用可被攻击者刷高（自控 3 站点即可），仅作降阈值辅助
             // ==========================================
-            const signals = ['模型置信度'];
-            let finalConfidence = confidence;
-
-            // 信号 2：跨站引用频率 (被 >= 3 个站点引用)
             const refSet = HOST_REF_COUNT.get(domain);
             const refCount = refSet ? refSet.size : 0;
-            if (refCount >= 3) {
-                signals.push(`跨站引用(${refCount}站点)`);
-                finalConfidence = Math.min(1.0, finalConfidence + 0.05);
-            }
+            const intelHit = checkThreatFilter(domain);
+            const p = confidence;
 
-            // 🛡️ N-12 修复：信号 3：真实调用本地威胁情报库
-            if (checkThreatFilter(domain)) { 
-                signals.push('命中本地威胁情报');
-                finalConfidence = 1.0; // 直接最高置信度
-            }
+            let verdict;
+            if (intelHit)                        verdict = 'block';
+            else if (p >= 0.97 && refCount >= 3) verdict = 'block_ttl';
+            else if (p >= 0.90)                  verdict = 'suggest';
+            else                                 verdict = 'observe';
 
-            // 🛡️ N-12 修复：现在才加入去重集合
-            // 如果是第三方且信号不足（如 refCount 只有 1），允许后续再次评估
-            if (!isThirdParty || refCount >= 3 || finalConfidence >= 0.95) {
+            if (verdict === 'block' || verdict === 'block_ttl') {
                 AI_CHECKED_DOMAINS.add(domain);
                 scheduleSaveDomains();
             }
 
-            if (signals.length >= 3 && finalConfidence >= 0.95) {
-                // 🛡️ 满足三信号交叉验证，执行硬拦截（withLock 串行，限 3000，FIFO 淘汰）
+            if (verdict === 'block') {
                 await addAiBlock(domain).catch(e => console.warn('[AI] DNR 规则注入失败:', e));
-
-                console.log(`🛡️ [AI] 已对 ${domain} 实施硬拦截 (信号: ${signals.join(', ')} | 置信度: ${finalConfidence.toFixed(2)})`);
+                console.log(`🛡️ [AI] 硬拦截 ${domain} (intelHit | p=${p.toFixed(2)})`);
+            } else if (verdict === 'block_ttl') {
+                await addAiBlock(domain, { ttlMs: 24 * 3600 * 1000 }).catch(e => console.warn('[AI] DNR 规则注入失败:', e));
+                console.log(`🛡️ [AI] TTL 拦截 ${domain} (p=${p.toFixed(2)}, ref=${refCount}, ttl=24h)`);
+            } else if (verdict === 'suggest') {
+                console.log(`💡 [AI] 建议审核 ${domain} (p=${p.toFixed(2)}, ref=${refCount})`);
+                chrome.storage.local.get('ai_suggested_rules').then(res => {
+                    const list = res.ai_suggested_rules || [];
+                    if (!list.some(r => r.domain === domain)) {
+                        list.push({ domain, reason: `p=${p.toFixed(2)}, ref=${refCount}`, score: p, ts: Date.now() });
+                        chrome.storage.local.set({ ai_suggested_rules: list.slice(-50) });
+                    }
+                });
             } else {
-                // 💡 置信度高，但信号不足，进入“建议规则”管线
-                if (finalConfidence >= 0.95) {
-                    console.log(`💡 [AI] 发现高度可疑域名 ${domain}，信号不足 (${signals.join(', ')})，转入人工审核建议。`);
-                    chrome.storage.local.get('ai_suggested_rules').then(res => {
-                        const list = res.ai_suggested_rules || [];
-                        if (!list.some(r => r.domain === domain)) {
-                            list.push({ domain, reason: signals.join(', '), score: finalConfidence, ts: Date.now() });
-                            chrome.storage.local.set({ ai_suggested_rules: list.slice(-50) });
-                        }
-                    });
-                } else {
-                    console.log(`🛡️ [AI] 发现可疑第三方 (${domain})，置信度不足或信号不够，仅观察。`);
-                }
+                console.log(`🛡️ [AI] 仅观察 ${domain} (p=${p.toFixed(2)})`);
             }
         }
     } catch(e) {}

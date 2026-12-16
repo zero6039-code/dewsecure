@@ -2,7 +2,7 @@ import * as ed from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha512';
 import { syncRules, RANGE } from './dnrOwner.js';
 import { buildMergedRules } from './adHostRules.js';
-import { syncCosmeticRules } from './cosmeticRules.js';
+import { syncCosmeticRules, syncCmpAndProcedural } from './cosmeticRules.js';
 import { 
     initThreatFilter, normalizeHost, checkThreatFilter, 
     saveFilterToDB, loadFilterFromDB, detectFormat, 
@@ -160,7 +160,8 @@ export async function updateThreatIntel() {
         await applyRulesToDNR();
 
         if (sigData.scriptlets) await syncScriptlets(sigData);
-        if (sigData.cosmetics) await syncCosmeticRules(sigData);
+        if (sigData.cosmetics)  await syncCosmeticRules(sigData);
+        if (sigData.cmp || sigData.procedural) await syncCmpAndProcedural(sigData);
 
     } catch (e) {
         console.warn('❌ [ThreatIntel] 拉取失败:', e);

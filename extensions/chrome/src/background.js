@@ -1,3 +1,4 @@
+import { initCssInjector } from './background/cssInjector.js';
 // 🔒 S-06 修复：限制 content script 读取 storage.local，保护 Token 安全
 if (chrome.storage && chrome.storage.local && chrome.storage.local.setAccessLevel) {
     chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(e => {
@@ -60,6 +61,8 @@ initSettings().then(async () => {
     await updateDNRRulesets(s.dnrEnabled, s.blockTrackers);
 });
 chrome.action.setBadgeText({ text: '' });
+// 🧹 清理 URL 阶段缓存的 prior（配合 messaging.js PAGE_FACTS）
+chrome.tabs.onRemoved.addListener((id) => chrome.storage.session.remove('pu_' + id));
 initSecurityListeners();
 initStatsListener();
 initSavings();
@@ -74,6 +77,7 @@ initDownloads();   // 下载守卫
 initDevice();      // 设备上报 + Firefox 侧边栏
 initSchedules();   // 威胁情报 + 模型更新定时任务
 bootstrapDNR();
+initCssInjector();
 checkAndUpdatePhishModel({ force: false }).catch(() => {});
 loadBgI18n();      // 后台多语言引擎
 

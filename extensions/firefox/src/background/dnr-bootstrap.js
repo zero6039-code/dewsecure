@@ -3,7 +3,7 @@
 // ==========================================
 import { syncRules, RANGE } from './dnrOwner.js';
 import { MINING_DOMAINS } from './aiConfig.js';
-import { TARGET_DOMAINS, TRACKING_KEYS } from './security.js';
+import { trackingRules } from './privacyRules.js';
 
 export function bootstrapDNR() {
     // 🌟 防线 3：全局最高优先级豁免 (防止未来任何新模块误伤官方)
@@ -37,23 +37,7 @@ export function bootstrapDNR() {
 
     // 🚀 注入隐私净化动态规则 (不受静态额度限制，绝不与 11 万条规则冲突)
     const privacyRules = [
-        // 1. 剔除追踪参数 (优先级 100，最高，且移除 urlFilter，让引擎自动识别参数)
-        {
-            "id": 10002, "priority": 100,
-            "action": {
-                "type": "redirect",
-                "redirect": {
-                    "transform": {
-                        "queryTransform": {
-                            "removeParams": ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid", "yclid", "msclkid", "mc_cid", "mc_eid", "igshid", "mkt_tok", "oly_enc_id", "oly_anon_id"]
-                        }
-                    }
-                }
-            },
-            "condition": {
-                "resourceTypes": ["main_frame", "sub_frame"]
-            }
-        },
+        ...trackingRules(),
         // 2. 强制 HTTPS 升级 (优先级 10)
         {
             "id": 10001, "priority": 10, "action": { "type": "upgradeScheme" },
@@ -67,24 +51,6 @@ export function bootstrapDNR() {
             "condition": {
                 "resourceTypes": ["main_frame", "sub_frame", "xmlhttprequest", "script", "image", "stylesheet", "font", "media", "websocket", "other"],
                 "regexFilter": "^http://(localhost|127\\.[0-9.]+|10\\.[0-9.]+|192\\.168\\.[0-9.]+|172\\.(1[6-9]|2[0-9]|3[01])\\.[0-9.]+|[^/:]+\\.(local|lan|internal|home)|[^/.:]+)(:[0-9]+)?(/|$)"
-            }
-        },
-        // 🛡️ N-15 优化：网络层联盟参数净化 (优先级 12，高于 HTTPS 升级)
-        {
-            "id": 10005, "priority": 12,
-            "action": {
-                "type": "redirect",
-                "redirect": {
-                    "transform": {
-                        "queryTransform": {
-                            "removeParams": TRACKING_KEYS
-                        }
-                    }
-                }
-            },
-            "condition": {
-                "requestDomains": TARGET_DOMAINS,
-                "resourceTypes": ["main_frame", "sub_frame", "xmlhttprequest"]
             }
         },
         // 3. 注入 Sec-GPC 隐私信号 (优先级 1)

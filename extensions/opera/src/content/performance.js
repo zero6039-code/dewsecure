@@ -1,18 +1,14 @@
 export function initPerformanceMonitor(safeSendMessage) {
     try {
-        const seenThirdParty = new Set();
+        const seenHosts = new Set();
         const observer = new PerformanceObserver((list) => {
             const newHosts = [];
             for (const entry of list.getEntries()) {
                 try {
-                    const urlObj = new URL(entry.name);
-                    const host = urlObj.hostname;
-                    const getBaseDomain = (h) => h ? h.split('.').slice(-2).join('.') : '';
-                    if (host && getBaseDomain(host) !== getBaseDomain(window.location.hostname)) {
-                        if (!seenThirdParty.has(host)) {
-                            seenThirdParty.add(host);
-                            newHosts.push(host);
-                        }
+                    const host = new URL(entry.name).hostname;
+                    if (host && !seenHosts.has(host)) {
+                        seenHosts.add(host);
+                        newHosts.push(host);
                     }
                 } catch (e) {}
             }

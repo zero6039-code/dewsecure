@@ -4,7 +4,7 @@ import { initDomNavigationHook } from './hooks/domNavigation.js';
 import { initDomCleanupHook } from './hooks/domCleanup.js';
 
 (function() {
-    // 🛡️ B-9 终极防御：全局 toString 劫持
+    // 全局 toString 劫持
     const hookedFns = new WeakSet();
     const nativeToString = Function.prototype.toString;
 
@@ -20,17 +20,17 @@ import { initDomCleanupHook } from './hooks/domCleanup.js';
         writable: false, configurable: false
     });
 
-    // 核心状态管理 (保留在顶层闭包，确保安全)
     let pausedByExtension = false;
     const nativeWindowOpen = window.open;
     let dwSettings = { antiHijackEnabled: true, antiBypassEnabled: true, blockSocialTrackers: true };
     let port = null;
+    let portAccepted = false;   // 端口只接受一次，之后忽略所有 DEWSECURE_PORT_INIT
+    let dwDict = {};             // i18n 字典保存在闭包，不暴露到 window
 
-    // 工具函数
     const isPaused = () => pausedByExtension;
     const AD_HOSTS = /(^|\.)(doubleclick\.net|googlesyndication\.com|propellerads\.com|adsterra\.com|1xbet\.com|1xlite\.com|omguk\.com|omgt3\.com)$/i;
     const AFFILIATE_PARAMS = ['mmp_pid', 'Allianceid', 'uls_trackid', 'a_aid', 'a_bid', 'affiliate_id', 'from_affiliate', 'tag_aff_id', 'tag_aff_type'];
-    
+
     const isAdUrl = (raw) => {
         if (dwSettings.antiHijackEnabled === false) return false;
         if (raw == null || raw === '') return false;
@@ -43,7 +43,6 @@ import { initDomCleanupHook } from './hooks/domCleanup.js';
         }
     };
 
-    // 构建共享上下文，传递给所有 Hook 模块
     const ctx = {
         hookedFns,
         nativeWindowOpen,
@@ -51,26 +50,23 @@ import { initDomCleanupHook } from './hooks/domCleanup.js';
         set port(val) { port = val; },
         get dwSettings() { return dwSettings; },
         set dwSettings(val) { dwSettings = val; },
+        get dict() { return dwDict; },
+        set dict(val) { dwDict = val; },
         isPaused,
         isAdUrl,
         AD_HOSTS,
         AFFILIATE_PARAMS
     };
 
-    // 🛡️ B-4 修复：MessageChannel 私有通道握手
     window.addEventListener('message', (e) => {
         if (e.source !== window) return;
         const targetOrigin = location.origin === 'null' ? '*' : location.origin;
         if (e.origin !== targetOrigin && targetOrigin !== '*') return;
         if (!e.data) return;
 
-        if (e.data.type === 'DEWSECURE_I18N' && e.data.dict) {
-            console.log(`🛡️ [DewSecure Inject] 主世界成功接收字典 (Keys: ${Object.keys(e.data.dict).length})`);
-            window.__dewsecureDict = e.data.dict;
-        }
-
-        if (e.data.type === 'DEWSECURE_PORT_INIT' && !port && e.ports && e.ports[0]) {
+        if (e.data.type === 'DEWSECURE_PORT_INIT' && !portAccepted && e.ports && e.ports[0]) {
             e.stopImmediatePropagation();
+            portAccepted = true;
             ctx.port = e.ports[0];
             ctx.port.onmessage = (msg) => {
                 if (msg.data?.type === 'DEWSECURE_PAUSE') {
@@ -86,25 +82,27 @@ import { initDomCleanupHook } from './hooks/domCleanup.js';
                     ctx.dwSettings = msg.data.settings || {};
                 }
                 if (msg.data?.type === 'DEWSECURE_I18N') {
-                    window.__dewsecureDict = msg.data.dict || {};
+                    ctx.dict = msg.data.dict || {};
                 }
             };
+            // 通过私有端口回 ACK，内容脚本据此停止重试
+            ctx.port.postMessage({ type: 'DEWSECURE_PORT_ACK' });
         }
     }, true);
 
-    const hello = () => { if (!port) window.postMessage({ type: 'DEW_HELLO' }, '*'); };
+    const hello = () => { if (!portAccepted) window.postMessage({ type: 'DEW_HELLO' }, '*'); };
     hello(); setTimeout(hello, 50); setTimeout(hello, 250);
 
-    // 核心业务逻辑编排
     (function() {
         'use strict';
         if (window.location.hostname === 'dewsecure.com' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
             return;
         }
-        if (window.__dewsecureInjected) return;
-        window.__dewsecureInjected = true;
+        // 防重复执行：用不可枚举 Symbol 标记，不再写 window.__dewsecureInjected
+        const LOADED = Symbol.for('__dewsecure_mw_loaded__');
+        if (window[LOADED]) return;
+        Object.defineProperty(window, LOADED, { value: true, configurable: false, enumerable: false, writable: false });
 
-        // 按顺序初始化各功能模块
         initNotificationHook(ctx);
         initWindowOpenHook(ctx);
         initDomNavigationHook(ctx);

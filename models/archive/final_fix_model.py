@@ -105,7 +105,7 @@ out_json = {
     'platt': {'a': 1.0, 'b': 0.0}
 }
 
-out_path = os.path.join(os.path.dirname(__file__), "..", "extensions", "chrome", "src", "phishscout_local.json")
+out_path = os.path.join(os.path.dirname(__file__), "..", "..", "extensions", "chrome", "src", "phishscout_local.json")
 with open(out_path, 'w') as f:
     json.dump(out_json, f)
 print(f"🎉 包含完美偏置的 JSON 模型导出成功！")

@@ -1,0 +1,29 @@
+#cookie-banner, .cookie-consent, [id*="cookie-notice"], [class*="cookie-banner"],
+.gdpr-banner, #gdpr, .consent-bar, .cookie-snackbar,
+#onetrust-consent-sdk, .optanon-alert-box-wrapper, #didomi-notice, #didomi-host,
+#CybotCookiebotDialog, #cookiebot, .cc-window, .cli-modal, .moove-gdpr-infobar,
+.borlabs-cookie-box, .osano-cm-window, #iubenda-cs-banner, .cky-consent-container,
+.qc-cmp2-container, .truste_box_overlay, div[id^=sp_message_container],
+iframe[id^=sp_message_iframe] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+html.dew-cookie-fallback #cookie-banner, html.dew-cookie-fallback .cookie-consent,
+html.dew-cookie-fallback [id*="cookie-notice"], html.dew-cookie-fallback [class*="cookie-banner"],
+html.dew-cookie-fallback .gdpr-banner, html.dew-cookie-fallback #gdpr,
+html.dew-cookie-fallback .consent-bar, html.dew-cookie-fallback .cookie-snackbar,
+html.dew-cookie-fallback #onetrust-consent-sdk, html.dew-cookie-fallback .optanon-alert-box-wrapper,
+html.dew-cookie-fallback #didomi-notice, html.dew-cookie-fallback #didomi-host,
+html.dew-cookie-fallback #CybotCookiebotDialog, html.dew-cookie-fallback #cookiebot,
+html.dew-cookie-fallback .cc-window, html.dew-cookie-fallback .cli-modal,
+html.dew-cookie-fallback .moove-gdpr-infobar, html.dew-cookie-fallback .borlabs-cookie-box,
+html.dew-cookie-fallback .osano-cm-window, html.dew-cookie-fallback #iubenda-cs-banner,
+html.dew-cookie-fallback .cky-consent-container, html.dew-cookie-fallback .qc-cmp2-container,
+html.dew-cookie-fallback .truste_box_overlay, html.dew-cookie-fallback div[id^=sp_message_container],
+html.dew-cookie-fallback iframe[id^=sp_message_iframe] {
+    display: none !important;
+}
+html.dew-scroll-unlock, html.dew-scroll-unlock body {
+    overflow: auto !important;
+    position: static !important;
+}

@@ -1,0 +1,15 @@
+.ad-banner, .ad-container, .ad-slot, .ad-wrapper, .ad-unit,
+.ad-panel, .ad-box, .ad-frame, .ad-iframe, .ad-sticky, .ad-overlay,
+[data-ad], [data-ad-slot], [data-ad-unit], [data-google-query-id],
+ins.adsbygoogle, iframe[src*="doubleclick"], iframe[id*="google_ads_iframe"],
+.native-ad, .sponsored, .advertisement,
+.floating-ad, .video-ad, .google_ads_iframe, .OUTBRAIN, .taboola,
+.in-article-ad, .dfp-ad, .gpt-ad,
+#adLeaderboard, #adFrame, #ad-space, #ad-content, #ad-area, #ad-zone,
+.text-ad, .textad, .advertorial, .branded-content,
+[data-ad-source], [data-ad-provider], [aria-label="sponsored"] {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+}

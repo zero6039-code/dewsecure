@@ -2,7 +2,7 @@ import * as ed from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha512';
 import { syncRules, RANGE } from './dnrOwner.js';
 import { buildMergedRules } from './adHostRules.js';
-import { syncCosmeticRules } from './cosmeticRules.js';
+import { syncCosmeticRules, syncCmpAndProcedural } from './cosmeticRules.js';
 import { 
     initThreatFilter, normalizeHost, checkThreatFilter, 
     saveFilterToDB, loadFilterFromDB, detectFormat, 
@@ -64,7 +64,9 @@ async function updateThreatFilterBinary() {
         const binHash = await crypto.subtle.digest('SHA-256', binBuffer).then(buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''));
         if (binHash !== metaData.sha256) return;
 
-        const msg = `${metaData.version}:${metaData.sha256}`;
+        const validUntil = Number(metaData.valid_until || 0);
+        if (validUntil && validUntil < Math.floor(Date.now() / 1000)) { console.warn('⚠️ [intel] meta 已过期，拒收'); return; }
+        const msg = validUntil ? `intel|${metaData.version}|${metaData.sha256}|${validUntil}` : `${metaData.version}:${metaData.sha256}`;
         
         const sigBytes = Uint8Array.from(atob(metaData.signature.trim()), c => c.charCodeAt(0));
         const pubKeyBytes = new Uint8Array(ED25519_PUBLIC_KEYS['v1'].match(/.{1,2}/g).map(b => parseInt(b, 16)));
@@ -141,7 +143,9 @@ export async function updateThreatIntel() {
         const actualHash = await crypto.subtle.digest('SHA-256', rulesBuffer).then(buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''));
         if (actualHash !== sigData.sha256) throw new Error('SHA-256 mismatch');
 
-        const msgStr = `${sigData.version}:${sigData.sha256}`;
+        const validUntil = Number(sigData.valid_until || 0);
+        if (validUntil && validUntil < Math.floor(Date.now() / 1000)) { console.warn('⚠️ [intel] meta 已过期，拒收'); return; }
+        const msgStr = validUntil ? `intel|${sigData.version}|${sigData.sha256}|${validUntil}` : `${sigData.version}:${sigData.sha256}`;
         
         const sigBytes = Uint8Array.from(atob(sigData.signature.trim()), c => c.charCodeAt(0));
         const pubKeyBytes = new Uint8Array(ED25519_PUBLIC_KEYS['v1'].match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
@@ -156,7 +160,8 @@ export async function updateThreatIntel() {
         await applyRulesToDNR();
 
         if (sigData.scriptlets) await syncScriptlets(sigData);
-        if (sigData.cosmetics) await syncCosmeticRules(sigData);
+        if (sigData.cosmetics)  await syncCosmeticRules(sigData);
+        if (sigData.cmp || sigData.procedural) await syncCmpAndProcedural(sigData);
 
     } catch (e) {
         console.warn('❌ [ThreatIntel] 拉取失败:', e);

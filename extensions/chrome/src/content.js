@@ -3,6 +3,11 @@ import { initPerformanceMonitor } from './content/performance.js';
 import { analyzePageForPhishing, checkBitB } from './content/heuristics.js';
 import { initQRScanner } from './content/qrScanner.js';
 import { sanitizeForLLM } from './content/sanitizeForLLM.js';
+import { isFinancialSite } from './background/cosmeticRules.js';
+import { autoRejectCookies } from './content/autoConsent.js';
+import { initOverlayCleaner } from './content/overlayCleaner.js';
+import { initUnwrapLinks } from './content/unwrapLinks.js';
+import { initProcedural } from './content/proceduralCosmetic.js';
 (function () {
     'use strict';
 
@@ -177,25 +182,26 @@ import { sanitizeForLLM } from './content/sanitizeForLLM.js';
                 });
                 observer.observe(document.documentElement, { childList: true, subtree: true });
 
-                setTimeout(() => {
-                    const FINANCE = ['bank', 'paypal', 'chase', 'visa', 'mastercard', 'stripe', 'alipay', 'binance', 'coinbase'];
-                    const isFinance = FINANCE.some(k => host.includes(k));
-
-                    if ((settings.hideCookieNotices !== false || settings.hideAdPlaceholders !== false) && !isFinance) {
-                        const link = document.createElement('link');
-                        link.rel = 'stylesheet';
-                        link.href = chrome.runtime.getURL('src/content.css');
-                        link.id = '__dewsecure_style_all';
-                        document.head.appendChild(link);
-
-                        setTimeout(() => {
-                            if (document.body && window.getComputedStyle(document.body).overflow === 'hidden') {
-                                document.body.style.setProperty('overflow', 'auto', 'important');
-                                document.documentElement.style.setProperty('overflow', 'auto', 'important');
+                // CSS 注入已迁移到 background/cssInjector.js（webNavigation.onCommitted）
+                try {
+                    if (window.top === window) {
+                        initUnwrapLinks();
+                        initOverlayCleaner({ isPaused: () => document.documentElement.hasAttribute('data-dewsecure-paused') });
+                        chrome.storage.local.get(['cmp_rules', 'procedural_rules'], async (r) => {
+                            if (!r) return;
+                            if (!isFinancialSite(host) && settings.hideCookieNotices !== false
+                                && Array.isArray(r.cmp_rules) && r.cmp_rules.length) {
+                                const out = await autoRejectCookies(r.cmp_rules);
+                                if (!out.ok && out.name) {
+                                    document.documentElement.classList.add('dew-cookie-fallback', 'dew-scroll-unlock');
+                                }
                             }
-                        }, 1000);
+                            if (Array.isArray(r.procedural_rules) && r.procedural_rules.length) {
+                                initProcedural(r.procedural_rules, host);
+                            }
+                        });
                     }
-                }, 100);
+                } catch (e) { console.warn('[DewSecure] 新模块接线失败:', e); }
 
                 if (!shouldSkipQR && settings && settings.qrEnabled !== false &&
                     (document.querySelector('img,canvas'))) {
@@ -224,8 +230,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === 'TOGGLE_PROTECTION') {
         if (msg.enabled === false) {
             document.documentElement.setAttribute('data-dewsecure-paused', 'true');
-            const s1 = document.getElementById('__dewsecure_style_all');
-            if (s1) s1.remove();
+            chrome.runtime.sendMessage({ type: 'DEW_REMOVE_CSS' }).catch(() => {});
             if (document.body) {
                 document.body.style.setProperty('overflow', 'auto', 'important');
                 document.documentElement.style.setProperty('overflow', 'auto', 'important');
