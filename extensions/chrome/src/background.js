@@ -63,7 +63,7 @@ initSettings().then(async () => {
 });
 chrome.action.setBadgeText({ text: '' });
 // 🧹 清理 URL 阶段缓存的 prior（配合 messaging.js PAGE_FACTS）
-chrome.tabs.onRemoved.addListener((id) => chrome.storage.session.remove('pu_' + id));
+chrome.tabs.onRemoved.addListener((id) => { chrome.storage?.session?.remove?.('pu_' + id)?.catch?.(() => {}); });
 initSecurityListeners();
 initStatsListener();
 initSavings();
