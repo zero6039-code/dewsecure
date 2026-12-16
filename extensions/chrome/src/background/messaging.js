@@ -4,6 +4,7 @@
 // ==========================================
 import { runAICheck } from './ai.js';
 import { handleMessage } from './messageHandler.js';
+import { handleReportFeedback } from './handlers/telemetry.js';
 import { consumeForce } from './state.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
@@ -23,6 +24,7 @@ const MESSAGE_POLICY = {
     'GET_STATS': ['extensionPage'],
     'GET_LOGS': ['extensionPage'],
     'REPORT_FEEDBACK': ['extensionPage'],
+    'REPORT_CONFIRMED': ['contentScript'],
     'UPDATE_SETTING_KEY': ['extensionPage'],
     'UPDATE_SETTINGS': ['extensionPage'],
     'ADD_WHITELIST': ['extensionPage'],
@@ -85,6 +87,21 @@ export function initMessaging() {
         }
 
         switch (message.type) {
+        case 'REPORT_CONFIRMED': {
+            (async () => {
+                const rawUrl = sender?.url || sender?.tab?.url || '';
+                let host = '';
+                try { host = new URL(rawUrl).hostname; } catch {}
+                if (!host || (message.domain && host !== message.domain)) {
+                    sendResponse({ ok: false, error: 'Domain mismatch' });
+                    return;
+                }
+                const r = await handleReportFeedback({ feedbackType: message.feedbackType, domain: host });
+                sendResponse(r);
+            })();
+            return true;
+        }
+        
             // --- 1. AI 异步处理 ---
             case 'FETCH_IMAGE_FOR_QR':
             (async () => {

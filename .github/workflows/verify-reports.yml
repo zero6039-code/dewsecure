@@ -88,9 +88,14 @@ jobs:
           let triageData = {};
           try {
             const rawTriage = JSON.parse(fs.readFileSync('triage_result.json', 'utf8'));
-            if (rawTriage && rawTriage.content) {
-              const jsonStr = rawTriage.content.match(/\{[\s\S]*\}/)?.[0];
-              if (jsonStr) triageData = JSON.parse(jsonStr);
+            // triage.mjs 直接输出 { [reportId]: { verdict_suggestion, reasoning, evidence, fix } }
+            if (rawTriage && typeof rawTriage === 'object') {
+              if (rawTriage.content) {
+                const jsonStr = String(rawTriage.content).match(/\{[\s\S]*\}/)?.[0];
+                if (jsonStr) triageData = JSON.parse(jsonStr);
+              } else {
+                triageData = rawTriage;
+              }
             }
           } catch (e) { console.log('未找到或无法解析 triage_result.json', e.message); }
 
