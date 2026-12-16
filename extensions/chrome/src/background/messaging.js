@@ -7,6 +7,7 @@ import { handleMessage } from './messageHandler.js';
 import { consumeForce } from './state.js';
 import { updateThreatIntel } from './threatIntel.js';
 import { checkAndUpdateModel } from '../modelManager.js';
+import { getDomain } from 'tldts';
 const MESSAGE_POLICY = {
     'THIRD_PARTY_HOSTS': ['contentScript', 'extensionPage'],
     'CHECK_URL_AI': ['contentScript', 'extensionPage'],
@@ -102,7 +103,17 @@ export function initMessaging() {
                         if (sender.tab.url) sourceHost = new URL(sender.tab.url).hostname;
                         else if (sender.url) sourceHost = new URL(sender.url).hostname;
                     } catch (_) {}
-                    const hosts = Array.isArray(message.hosts) ? message.hosts : [];
+                    const HOST_RE = /^[a-z0-9.-]{1,253}$/i;
+                    const srcReg = sourceHost ? getDomain(sourceHost, { allowPrivateDomains: true }) : null;
+                    const hosts = (Array.isArray(message.hosts) ? message.hosts : [])
+                        .filter(h => typeof h === 'string' && HOST_RE.test(h))
+                        .filter(h => {
+                            const hReg = getDomain(h, { allowPrivateDomains: true });
+                            if (!srcReg || !hReg) return h !== sourceHost;
+                            return hReg !== srcReg;
+                        })
+                        .slice(0, 40);
+                    if (hosts.length === 0) { sendResponse({ ok: true }); return; }
                     import('./ai.js').then(({ runAICheck, recordHostRef }) => {
                         // 🛡️ 并发触发（addAiBlock 内 withLock 串行，不会产生 ID 竞态）
                         Promise.all(hosts.map(host => {
