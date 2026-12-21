@@ -2,7 +2,7 @@
 export const BRAND_DOMAINS = {
     'paypal': ['paypal.com', 'paypal.me', 'paypalobjects.com'],
     'apple': ['apple.com', 'icloud.com', 'appleid.apple.com'],
-    'microsoft': ['microsoft.com', 'live.com', 'office.com', 'azure.com', 'microsoftonline.com', 'windows.net'],
+    'microsoft': ['microsoft.com', 'live.com', 'office.com', 'azure.com', 'microsoftonline.com', 'windows.net', 'microsoft', 'cloud.microsoft'],
     'google': ['google.com', 'gstatic.com', 'youtube.com', 'googleapis.com', 'googleusercontent.com'],
     'facebook': ['facebook.com', 'fb.com', 'fbcdn.net', 'facebookmail.com'],
     'whatsapp': ['whatsapp.com', 'wa.me'],
@@ -19,5 +19,6 @@ export const BRAND_DOMAINS = {
     'wechat': ['wechat.com', 'qq.com'],
     'tencent': ['tencent.com', 'tencentcloud.com'],
     'taobao': ['taobao.com', 'tmall.com'],
-    'unionpay': ['unionpay.com', 'unionpayintl.com']
+    'unionpay': ['unionpay.com', 'unionpayintl.com'],
+    'deepseek': ['deepseek.com']
 };

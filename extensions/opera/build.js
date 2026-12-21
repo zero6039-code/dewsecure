@@ -15,14 +15,16 @@ const buildOptions = {
 function syncFromChrome() {
     console.log('📦 正在从 Chrome 同步最新源码...');
     if (fs.existsSync('dist')) fs.rmSync('dist', { recursive: true, force: true });
-    
+
     const filterFn = (src) => !src.endsWith('.bak') && !src.includes('.bak.');
     if (fs.existsSync('src')) fs.rmSync('src', { recursive: true, force: true });
     if (fs.existsSync('popup')) fs.rmSync('popup', { recursive: true, force: true });
+    if (fs.existsSync('_locales')) fs.rmSync('_locales', { recursive: true, force: true });
     if (fs.existsSync('../chrome/src')) fs.cpSync('../chrome/src', 'src', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/popup')) fs.cpSync('../chrome/popup', 'popup', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/rules')) fs.cpSync('../chrome/rules', 'rules', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/icons')) fs.cpSync('../chrome/icons', 'icons', { recursive: true, force: true, filter: filterFn });
+    if (fs.existsSync('../chrome/_locales')) fs.cpSync('../chrome/_locales', '_locales', { recursive: true, force: true, filter: filterFn });
     if (fs.existsSync('../chrome/warning.html')) fs.copyFileSync('../chrome/warning.html', 'warning.html');
     if (fs.existsSync('../chrome/warning.js'))   fs.copyFileSync('../chrome/warning.js',   'warning.js');
 }
@@ -37,18 +39,18 @@ async function build() {
 
 function copyStatic() {
     console.log('📦 生成 Opera 专属 manifest...');
-    
+
     const chromeManifest = JSON.parse(fs.readFileSync('../chrome/manifest.json', 'utf8'));
-    
+
     chromeManifest.name = "DewSecure - Content Optimizer (Opera)";
     delete chromeManifest.side_panel;
-    
+
     chromeManifest.sidebar_action = {
         "default_title": "DewSecure",
         "default_panel": "popup/index.html",
         "default_icon": "icons/icon-48.png"
     };
-    
+
     chromeManifest.background = {
         "service_worker": "src/background.js",
         "type": "module"
@@ -60,16 +62,17 @@ function copyStatic() {
     if (fs.existsSync('popup')) fs.cpSync('popup', 'dist/popup', { recursive: true, force: true, filter: src => !src.includes('.bak') });
     if (fs.existsSync('icons')) fs.cpSync('icons', 'dist/icons', { recursive: true, force: true, filter: src => !src.includes('.bak') });
     if (fs.existsSync('rules')) fs.cpSync('rules', 'dist/rules', { recursive: true, force: true, filter: src => !src.includes('.bak') });
+    if (fs.existsSync('_locales')) fs.cpSync('_locales', 'dist/_locales', { recursive: true, force: true, filter: src => !src.includes('.bak') });
     if (fs.existsSync('warning.html')) fs.copyFileSync('warning.html', 'dist/warning.html');
     if (fs.existsSync('warning.js'))   fs.copyFileSync('warning.js',   'dist/warning.js');
-    
+
     if (fs.existsSync('src')) {
         const srcFiles = fs.readdirSync('src');
         for (const file of srcFiles) {
             const srcPath = path.join('src', file);
             const destPath = path.join('dist/src', file);
             if (file === 'background.js' || file === 'content.js' || file === 'inject.js' || file === 'offscreen.js') continue;
-            
+
             if (fs.statSync(srcPath).isDirectory()) {
                 fs.cpSync(srcPath, destPath, { recursive: true, force: true, filter: src => !src.includes('.bak') });
             } else {
@@ -85,7 +88,7 @@ function copyStatic() {
         'ort-wasm-simd-threaded.wasm',
         'ort-wasm-simd-threaded.mjs',
     ];
-    
+
     if (fs.existsSync(wasmSource)) {
         fs.mkdirSync(wasmDest, { recursive: true });
         for (const f of neededFiles) {

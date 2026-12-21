@@ -101,10 +101,16 @@ export function assess(url) {
     return { flag: score >= 3, reasons, score };
 }
 
+const SAFE_IDP_HOSTS = ['accounts.google.com', 'login.microsoftonline.com', 'appleid.apple.com', 'okta.com', 'auth0.com'];
+const OFFICIAL_BRAND_HOSTS = Object.values(BRAND_DOMAINS).flat();
+const matchesHostList = (host, list) => list.some(d => host === d || host.endsWith('.' + d));
+
 export function isSafeHost(url) {
     try {
         const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
-        return SAFE_HOSTS.some(safe => host === safe || host.endsWith('.' + safe));
+        return matchesHostList(host, SAFE_HOSTS) ||
+               matchesHostList(host, OFFICIAL_BRAND_HOSTS) ||
+               matchesHostList(host, SAFE_IDP_HOSTS);
     } catch (e) {
         return false;
     }

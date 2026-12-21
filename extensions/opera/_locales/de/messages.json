@@ -1,0 +1,44 @@
+{
+  "menu_report": {
+    "message": "Fehlenden melden"
+  },
+  "menu_false_block": {
+    "message": "Falsch blockiert"
+  },
+  "ui_missing_title": {
+    "message": "Fehlender Werbeblocker"
+  },
+  "ui_false_title": {
+    "message": "Falsch blockiert"
+  },
+  "ui_target_host": {
+    "message": "Ziel-Host"
+  },
+  "ui_third_party": {
+    "message": "Drittanbieter-Domains"
+  },
+  "ui_dom_depth": {
+    "message": "DOM-Tiefe"
+  },
+  "ui_success": {
+    "message": "Daten erfolgreich extrahiert"
+  },
+  "ui_btn_cancel": {
+    "message": "Abbrechen"
+  },
+  "ui_btn_report": {
+    "message": "Bericht bestätigen"
+  },
+  "msg_submit_success": {
+    "message": "Bericht erfolgreich gesendet. Vielen Dank!"
+  },
+  "msg_submit_fail": {
+    "message": "Senden fehlgeschlagen: "
+  },
+  "msg_submit_frequent": {
+    "message": "Zu häufig! Bitte warte eine Minute."
+  },
+  "msg_duplicate": {
+    "message": "Sie haben diese Seite heute bereits gemeldet."
+  }
+}
