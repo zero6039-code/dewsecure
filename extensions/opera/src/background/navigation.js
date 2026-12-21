@@ -8,11 +8,28 @@ import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
 // 🚀 P-3 优化：静态导入，消除每次导航时的动态 import 开销
-import { assess } from './phishingDetector.js';
+import { assess, isSafeHost } from './phishingDetector.js';
 import { getDomain } from 'tldts';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const isOwnWarningPage = (u) => typeof u === 'string' && u.startsWith(EXT_ORIGIN) && u.includes('/warning.html');
+
+// 🛡️ AI 高置信误报抑制：仅当 host/path 存在实际风险信号时才允许单凭 AI 拦截
+const IP_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
+function hasRiskyHostSignal(url) {
+    try {
+        const u = new URL(url);
+        const host = u.hostname.toLowerCase();
+        if (IP_RE.test(host)) return true;
+        if (host.includes('xn--')) return true;
+        if (u.username || u.password) return true;
+        if (host.includes('-')) return true;
+        // 仅拦 0/1 仿字母混淆（paypa1 / g00gle / m1crosoft），不误伤 m365 / o365 / h2
+        if (/[a-z][01]+[a-z]/i.test(host)) return true;
+        if (host.split('.').length > 5) return true;
+        return false;
+    } catch { return true; }
+}
 
 // 🚀 P-3 优化：内存缓存，避免每次导航都等待 IPC
 let cachedSettings = {};
@@ -146,6 +163,10 @@ export function initNavigation() {
                     heurReasons = finding.reasons || [];
                 }
 
+                if (isSafeHost(details.url)) {
+                    return; // 官方域豁免：避免 AI 对 mozilla.org 子域误报 ai-high-confidence
+                }
+
                 let aiProb = 0;
                 let aiFailed = false;
                 if (modelReadyNow) {
@@ -178,9 +199,13 @@ export function initNavigation() {
                     // 强启发式信号 (如品牌在子域) 直接拦截
                     isPhish = true;
                 } else if (aiProb >= 0.97) {
-                    // AI 极高置信度，直接拦截
-                    isPhish = true;
-                    if (reasons.length === 0) reasons.push('ai-high-confidence');
+                    // AI 极高置信度：需有实际风险信号才直接拦截，否则交由内容脚本融合（避免 chat.deepseek.com 类误报）
+                    if (heurScore >= 1 || hasRiskyHostSignal(details.url)) {
+                        isPhish = true;
+                        if (reasons.length === 0) reasons.push('ai-high-confidence');
+                    } else {
+                        reasons.push('ai-soft-pass');
+                    }
                 } else if (aiProb >= 0.85 && heurScore >= 2) {
                     // AI 高置信 + 中等启发式信号，拦截
                     isPhish = true;

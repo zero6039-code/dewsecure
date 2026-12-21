@@ -7,6 +7,10 @@ let memoryLogs = [];
 let loadPromise = null;
 let saveTimeout = null;
 let logSaveTimeout = null;
+const sessionApi = (globalThis.chrome?.storage?.session) || null;
+const _memSession = Object.create(null);
+async function ssGet(keys) { if (sessionApi?.get) { try { return await sessionApi.get(keys); } catch (_) {} } const out = {}; for (const k of keys) out[k] = _memSession[k]; return out; }
+async function ssSet(obj) { if (sessionApi?.set) { try { return await sessionApi.set(obj); } catch (_) {} } Object.assign(_memSession, obj); }
 
 async function ensureLoaded() {
     if (loadPromise) return loadPromise;
@@ -34,7 +38,7 @@ async function ensureLoaded() {
                     }
                 });
                 domainStats = memoryStats.domainStats;
-                scheduleSave();
+                await scheduleSave();
             } else {
                 memoryStats.domainStats = {};
                 domainStats = {};
@@ -47,14 +51,10 @@ async function ensureLoaded() {
 }
 
 // 聚合计数：5s 节流（轻量）
-function scheduleSave() {
-    if (saveTimeout) return;
-    saveTimeout = setTimeout(async () => {
-        saveTimeout = null;
-        await chrome.storage.local.set({
-            [STATS_KEY]: { ...memoryStats, domainStats }
-        });
-    }, 5000);
+async function scheduleSave() {
+    await chrome.storage.local.set({
+        [STATS_KEY]: { ...memoryStats, domainStats }
+    });
 }
 
 // 日志：60s 低频落盘，避免 5000 条日志每 5s 写回
@@ -70,7 +70,10 @@ export function initStatsListener() {
     // 0. SW 休眠前落盘日志（兜底，避免内存日志丢失）
     if (chrome.runtime?.onSuspend) {
         chrome.runtime.onSuspend.addListener(() => {
-            chrome.storage.local.set({ [LOG_KEY]: memoryLogs }).catch(() => {});
+            chrome.storage.local.set({
+                [LOG_KEY]: memoryLogs,
+                [STATS_KEY]: { ...memoryStats, domainStats }
+            }).catch(() => {});
         });
     }
 
@@ -90,35 +93,58 @@ export function initStatsListener() {
         } catch(e) {}
     }
 
+    // 4. Firefox 兜底：webRequest.onBeforeRequest（需 webRequest 权限）；仅在 API 可用时注册，避免无权限环境崩溃（全端）
+    if (!chrome.declarativeNetRequest?.getMatchedRules || typeof browser !== 'undefined') {
+        const onBeforeReq = globalThis.chrome?.webRequest?.onBeforeRequest; // 防御：无 webRequest 权限/API 时不触碰 onBeforeRequest
+        if (onBeforeReq?.addListener) {
+            onBeforeReq.addListener(
+                (details) => {
+                    if (details.url && !details.url.includes('dewsecure.com')) {
+                        recordBlock(details.url, 'webrequest-intercept');
+                    }
+                },
+                { urls: ['<all_urls>'] },
+                ['blocking']
+            );
+            return; // 仅在 webRequest 兜底真实生效时接管
+        }
+        if (typeof browser !== 'undefined') return; // Firefox：无可用回退则不再走 DNR 轮询
+        // 非 Firefox 且 getMatchedRules 不可用：不崩溃，后续按可用能力降级
+    }
+
     // 4. 游标与节流持久化，按规则过滤
     if (chrome.declarativeNetRequest?.getMatchedRules) {
-        const BLOCK_RULESETS = new Set(['ads', 'trackers', 'malware']); // 补充 manifest 静态规则集
+        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_'];
+        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware']);
         const isBlockRule = ({ rulesetId, ruleId }) =>
-            BLOCK_RULESETS.has(rulesetId) ||
+            BLOCK_RULESET_PREFIXES.some(p => (rulesetId || '').startsWith(p)) ||
+            BLOCK_RULESETS_EXACT.has(rulesetId) ||
             (rulesetId === '_dynamic' && ((ruleId >= 900000 && ruleId < 901000) || ruleId >= 1000000));
 
         let isFetching = false;
+        let _dnrStatsDisabled = false; // getMatchedRules 不可用时停用轮询（如 Opera）
+        let _wrFallbackInstalled = false;
         const fetchDNRStats = async () => {
-            if (isFetching) return;
+            if (isFetching || _dnrStatsDisabled) return;
             isFetching = true;
             try {
-                const sess = await chrome.storage.session.get(['dnrStatCursor', 'dnrLastFetch']);
+                const sess = await ssGet(['dnrStatCursor', 'dnrLastFetch']);
                 let statCursor = sess.dnrStatCursor || 0;
                 const lastFetch = sess.dnrLastFetch || 0;
 
                 // 节流 5s → 30s：远离 20 次/10min 配额墙
                 if (Date.now() - lastFetch < 30000) return;
-                await chrome.storage.session.set({ dnrLastFetch: Date.now() });
+                await ssSet({ dnrLastFetch: Date.now() });
 
                 const queryTime = Date.now();
                 const matched = await chrome.declarativeNetRequest.getMatchedRules({ minTimeStamp: statCursor + 1 });
 
                 // 无论是否有匹配，都先推进游标到查询时间，防止空窗期漏算
-                await chrome.storage.session.set({ dnrStatCursor: queryTime });
+                await ssSet({ dnrStatCursor: queryTime });
 
                 if (matched?.rulesMatchedInfo?.length > 0) {
                     const newest = Math.max(...matched.rulesMatchedInfo.map(r => r.timeStamp));
-                    await chrome.storage.session.set({ dnrStatCursor: newest }); // 有数据则推到最新时间
+                    await ssSet({ dnrStatCursor: newest }); // 有数据则推到最新时间
 
                     await ensureLoaded();
                     const todayStr = new Date().toDateString();
@@ -152,7 +178,7 @@ export function initStatsListener() {
                         });
 
                         if (memoryLogs.length > 5000) memoryLogs.splice(0, memoryLogs.length - 5000);
-                        scheduleSave();
+                        await scheduleSave();
                         scheduleLogSave();
 
                         const details = newRulesMatched.map(info => ({
@@ -160,12 +186,22 @@ export function initStatsListener() {
                             url: info.request.url,
                             type: info.request.type || 'other'
                         }));
-                        addSavings(newRulesMatched.length, details).catch(e => console.warn('Savings error:', e));
+                        await addSavings(newRulesMatched.length, details).catch(e => console.warn('Savings error:', e));
                     }
                 }
             } catch (e) {
-                if (e.message && e.message.includes('quota')) {
-                    await chrome.storage.session.set({ dnrLastFetch: Date.now() + 30000 });
+                const msg = e?.message || String(e);
+                if (msg.includes('quota')) {
+                    await ssSet({ dnrLastFetch: Date.now() + 30000 });
+                } else {
+                    console.warn('[DNR stats] getMatchedRules unavailable, disable polling:', msg); // 暴露真实原因
+                    _dnrStatsDisabled = true;
+                    // 运行时回退：仅在 API 存在时安装非阻塞观察监听（不加 'blocking'，兼容 MV3）
+                    const onBeforeReq = globalThis.chrome?.webRequest?.onBeforeRequest;
+                    if (!_wrFallbackInstalled && onBeforeReq?.addListener) {
+                        _wrFallbackInstalled = true;
+                        try { onBeforeReq.addListener((d) => { if (d.url && !d.url.includes('dewsecure.com')) recordBlock(d.url, 'webrequest-intercept'); }, { urls: ['<all_urls>'] }); } catch (_) {}
+                    }
                 }
             } finally {
                 isFetching = false;
@@ -222,8 +258,8 @@ export async function recordBlock(url, type) {
         memoryLogs.splice(0, memoryLogs.length - 5000);
     }
 
-    scheduleSave();
+    await scheduleSave();
     scheduleLogSave();
     // 🛡️ 修复: 同步记录流量节省，防止 recordBlock 提前消耗日志导致 addSavings 饿死
-    addSavings(1, [{ domain, url, type }]).catch(e => console.warn('Savings error:', e));
+    await addSavings(1, [{ domain, url, type }]).catch(e => console.warn('Savings error:', e));
 }
