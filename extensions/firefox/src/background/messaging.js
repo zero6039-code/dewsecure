@@ -178,6 +178,10 @@ export function initMessaging() {
                         try { tabHost = new URL(tab.url).hostname.toLowerCase(); } catch {}
                         const f = sanitizeFacts(message.facts, tabHost);
                         if (!f) return sendResponse({ warn: false });
+                        const { dewsecure_settings: st = {} } = await chrome.storage.local.get('dewsecure_settings');
+                        const allowed = [...(st.whitelist || []), ...(st.tempWhitelist || [])]
+                            .some((d) => tabHost === d || tabHost.endsWith('.' + d));
+                        if (st.phishingEnabled === false || allowed) return sendResponse({ warn: false });
                         const key = 'pu_' + tab.id;
                         const prior = (await chrome.storage.session.get(key))[key];
                         const { fuse } = await import('./phishFusion.js');

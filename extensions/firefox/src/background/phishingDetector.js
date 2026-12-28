@@ -1,10 +1,16 @@
 import { parse } from 'tldts';
 import { BRAND_DOMAINS } from './brands.js';
+import { UGC_HOSTING, isUgcHost } from './aiConfig.js';
 
 
 
 const RISKY_SUFFIX = new Set(['xyz', 'top', 'cc', 'tk', 'ml', 'ga', 'cf', 'gq', 'work', 'link', 'click', 'online', 'site']);
-const KEYWORDS = ['login', 'signin', 'verify', 'secure', 'account', 'billing', 'recovery', 'unlock', 'confirm'];
+// 只有品牌词不足以拦截；必须同时出现“索要凭据”类词汇或高风险后缀
+const CREDENTIAL_WORDS = ['login', 'signin', 'logon', 'verify', 'verification', 'secure', 'security', 'account',
+    'billing', 'recovery', 'unlock', 'confirm', 'update', 'support', 'wallet', 'password', 'suspended'];
+const BRAND_ALIASES = { maybank2u: 'maybank', cimbclicks: 'cimb' };
+// 企业 SaaS 多租户：子域名里带客户/品牌名是正常现象，交给页面内容阶段判断
+const TENANT_SAAS = ['okta.com', 'myworkdayjobs.com', 'myworkday.com'];
 
 const SAFE_HOSTS = [
     'dewsecure.com', 'dev.dewsecure.com', 'mozilla.org', 'firefox.com', 'youtube.com', 'facebook.com',
@@ -34,71 +40,105 @@ function checkIdnHomograph(host) {
     return false; // 纯中文、纯俄文等单一文字（如 xn--fiq228c.com）正常放行
 }
 
+const onDomain = (host, d) => host === d || host.endsWith('.' + d);
+const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
+// 路由器、NAS、内网后台的登录页不是钓鱼
+const PRIVATE_IPV4_RE = /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/;
+
+// micros0ft -> microsoft, paypa1 -> paypal（仅对字母数字混合的词做归一化）
+function brandToken(t) {
+    if (BRAND_ALIASES[t]) return BRAND_ALIASES[t];
+    if (!/[a-z]/.test(t) || !/\d/.test(t)) return t;
+    const n = t.replace(/0/g, 'o').replace(/1/g, 'l').replace(/3/g, 'e').replace(/5/g, 's');
+    return Object.hasOwn(BRAND_DOMAINS, n) ? n : t;
+}
+const tokens = (s) => s.split(/[^a-z0-9]+/).filter(Boolean).map(brandToken);
+const hasCredentialWord = (parts) => parts.some(p => CREDENTIAL_WORDS.some(w => p.includes(w)));
+
 export function assess(url) {
     const u = new URL(url);
-    let host = u.hostname.toLowerCase().replace(/^www\./, '');
-    const reasons = [];
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const none = { flag: false, reasons: [], score: 0 };
+    const hard = (r) => ({ flag: true, reasons: [r], score: 10 });
 
-    if (SAFE_HOSTS.some(safe => host === safe || host.endsWith('.' + safe))) {
-        return { flag: false, reasons: [], score: 0 };
-    }
+    if (u.username && u.username.includes('.')) return hard('userinfo-spoof');
+    if (SAFE_HOSTS.some(safe => onDomain(host, safe))) return none;
 
     const pathAndSearch = (u.pathname + u.search).toLowerCase();
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) && (pathAndSearch.includes('login') || pathAndSearch.includes('admin'))) {
-        reasons.push('ip-login'); return { flag: true, reasons, score: 10 };
+    if (IPV4_RE.test(host)) {
+        if (!PRIVATE_IPV4_RE.test(host) && /login|admin/.test(pathAndSearch)) return hard('ip-login');
+        return none;
     }
-    if (u.username && u.username.includes('.')) {
-        reasons.push('userinfo-spoof'); return { flag: true, reasons, score: 10 };
-    }
-    if (checkIdnHomograph(host)) {
-        reasons.push('idn-homograph'); return { flag: true, reasons, score: 10 };
-    }
+    if (checkIdnHomograph(host)) return hard('idn-homograph');
 
     const p = parse(host, { allowPrivateDomains: true });
-    if (!p.domain) return { flag: false, reasons: [], score: 0 };
+    if (!p.domain) return none;
 
-    const label = p.domainWithoutSuffix || '';
-    const subLabels = (p.subdomain || '').split('.').filter(Boolean);
-    const labelTokens = label.split('-').filter(Boolean);
-    const pathTokens = u.pathname.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-
+    const pathTokens = tokens(u.pathname.toLowerCase());
+    const platform = UGC_HOSTING.find(d => onDomain(host, d));
+    const reasons = [];
     let score = 0;
-    const isUgc = UGC_HOSTS.some(ugc => host === ugc || host.endsWith('.' + ugc));
 
-    for (const [brand, official] of Object.entries(BRAND_DOMAINS)) {
-        if (official.some(o => host === o || host.endsWith('.' + o))) continue;
+    if (platform) {
+        // 托管平台：只看租户可控部分（子域 + 路径），平台自己的品牌名不算
+        const tenant = tokens(host.slice(0, Math.max(0, host.length - platform.length - 1)));
+        const all = [...tenant, ...pathTokens];
+        const brand = Object.keys(BRAND_DOMAINS).find(b => all.includes(b));
+        if (brand) {
+            const ask = hasCredentialWord(all);
+            reasons.push((ask ? 'brand-credential-on-platform:' : 'brand-on-platform:') + brand);
+            score += ask ? 5 : 2;
+        }
+    } else {
+        const subLabels = (p.subdomain || '').split('.').filter(Boolean);
+        const hostTokens = [...subLabels, p.domainWithoutSuffix || ''].flatMap(tokens);
+        const risky = RISKY_SUFFIX.has(p.publicSuffix);
+        const ask = hasCredentialWord([host, ...pathTokens]);
+        const saas = TENANT_SAAS.some(d => onDomain(host, d));
+        const isUgc = UGC_HOSTS.some(d => onDomain(host, d));
 
-        const inSub = subLabels.some(l => l === brand || l.split('-').includes(brand));
-        const inSld = labelTokens.includes(brand);
-        const inPath = pathTokens.includes(brand);
-
-        if (inSub) {
-            reasons.push('brand-in-subdomain:' + brand);
-            score += 5;
-        } else if (inSld) {
-            reasons.push('brand-in-domain:' + brand);
-            score += 4;
-        } else if (inPath) {
-            if (isUgc) {
-                reasons.push('brand-in-path-on-platform:' + brand);
-                score += 5; // UGC 平台路径带品牌词，直接 5 分强拦截
-            } else {
+        for (const [brand, official] of Object.entries(BRAND_DOMAINS)) {
+            if (official.some(o => onDomain(host, o))) continue;
+            // appleid.apple.com.verify-acc.top：把官方域名整个塞进子域
+            if (official.some(o => o.includes('.') && ('.' + (p.subdomain || '') + '.').includes('.' + o + '.'))) {
+                reasons.push('official-domain-in-subdomain:' + brand);
+                score += 6;
+                continue;
+            }
+            const glued = brand.length >= 6 && (p.domainWithoutSuffix || '').includes(brand) && !hostTokens.includes(brand);
+            if (hostTokens.includes(brand) || (glued && ask)) {
+                reasons.push('brand-in-host:' + brand);
+                score += saas ? 1 : (ask || risky) ? 5 : 2;
+            } else if (!isUgc && pathTokens.includes(brand)) {
                 reasons.push('brand-in-path:' + brand);
                 score += 1;
             }
-        } else if (label === brand && !RISKY_SUFFIX.has(p.publicSuffix)) {
-            reasons.push('brand-wrong-suffix:' + brand);
+        }
+        if (risky && CREDENTIAL_WORDS.some(k => host.includes(k))) {
+            reasons.push('risky-tld+keyword-in-host');
             score += 2;
         }
     }
 
-    if (RISKY_SUFFIX.has(p.publicSuffix) && KEYWORDS.some(k => host.includes(k))) {
-        reasons.push('risky-tld+keyword-in-host');
-        score += 2;
-    }
+    // 总得分 >= 5 才在 URL 阶段直接拦截；2~4 分交给页面内容阶段复核
+    return { flag: score >= 5, reasons, score };
+}
 
-    // 总得分 >= 3 即拦截
-    return { flag: score >= 3, reasons, score };
+/**
+ * URL 阶段最终决策。AI 分数单独不能拦截，必须叠加 URL 结构上的硬信号；
+ * 其余情况写入 session 缓存，由 PAGE_FACTS 结合页面证据决定。
+ */
+export function decideNavigation(url, finding, aiProb) {
+    if (finding.flag) return { block: true, reasons: [...finding.reasons] };
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const suffix = parse(host, { allowPrivateDomains: true }).publicSuffix || '';
+    const structural = !!(u.username || u.password) || host.includes('xn--') || RISKY_SUFFIX.has(suffix) ||
+        (IPV4_RE.test(host) && !PRIVATE_IPV4_RE.test(host));
+    if (aiProb >= 0.97 && structural) {
+        return { block: true, reasons: finding.reasons.length ? [...finding.reasons] : ['ai-high-confidence'] };
+    }
+    return { block: false, reasons: [...finding.reasons] };
 }
 
 const SAFE_IDP_HOSTS = ['accounts.google.com', 'login.microsoftonline.com', 'appleid.apple.com', 'okta.com', 'auth0.com'];
@@ -108,6 +148,7 @@ const matchesHostList = (host, list) => list.some(d => host === d || host.endsWi
 export function isSafeHost(url) {
     try {
         const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+        if (isUgcHost(host)) return false; // S3 / Azure Blob / Google Sites 等上的内容由任意用户控制
         return matchesHostList(host, SAFE_HOSTS) ||
                matchesHostList(host, OFFICIAL_BRAND_HOSTS) ||
                matchesHostList(host, SAFE_IDP_HOSTS);
