@@ -8,7 +8,7 @@ export async function handleGetYtOta() {
 
 export async function handleYtDiagWrite(message) {
     const kind = message.kind === 'skip' ? 'skip' : 'main';
-    if (typeof message.detail !== 'string') return { ok: false, error: 'invalid detail' };
+    if (typeof message.detail !== 'string' || message.detail.length > 4096) return { ok: false, error: 'invalid detail' };
     let data;
     try { data = JSON.parse(message.detail); } catch { return { ok: false, error: 'parse fail' }; }
     const g = await chrome.storage.local.get('youtube_diag');

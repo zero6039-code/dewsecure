@@ -106,8 +106,17 @@ export function initMessaging() {
             case 'FETCH_IMAGE_FOR_QR':
             (async () => {
                 try {
-                    const res = await fetch(message.url);
+                    // 🔒 仅公网 http(s) 图片、限 2MB、不带凭据，避免页面借后台身份探测内网
+                    const u = new URL(message.url);
+                    const h = u.hostname;
+                    if (!/^https?:$/.test(u.protocol) || h === 'localhost' || h.startsWith('[') ||
+                        /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) ||
+                        /\.(local|internal|home\.arpa|localhost)$/.test(h)) throw new Error('blocked url');
+                    const res = await fetch(u.href, { credentials: 'omit', redirect: 'error' });
+                    if (!/^image\//.test(res.headers.get('content-type') || '') ||
+                        Number(res.headers.get('content-length') || 0) > 2e6) throw new Error('not a small image');
                     const blob = await res.blob();
+                    if (blob.size > 2e6) throw new Error('image too large');
                     const buffer = await blob.arrayBuffer();
                     
                     // 🛡️ 核心修复：Service Worker 中无 FileReader，使用 btoa 手动编码
