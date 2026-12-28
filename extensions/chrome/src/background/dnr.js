@@ -1,4 +1,5 @@
 import { getSettings, SETTINGS_KEY } from './settings.js';
+import { allowlistRule, syncAllowlist } from './dnrOwner.js';
 
 // 🔒 M-5 修复：持久化自增规则 ID 映射，避免哈希碰撞
 async function getOrCreateRuleId(domain) {
@@ -19,19 +20,7 @@ export async function applySessionRuleForDomain(domain, shouldAllow) {
         if (shouldAllow) {
             await chrome.declarativeNetRequest.updateSessionRules({
                 removeRuleIds: [ruleId],
-                addRules: [{
-                    id: ruleId, 
-                    priority: 2147483647, 
-                    action: { type: 'allow' }, // 统一使用 allow（最高优先级 + 全资源放行）
-                    condition: { 
-                        requestDomains: [domain], 
-                        resourceTypes: [
-                            "main_frame", "sub_frame", "stylesheet", "script", "image", 
-                            "font", "object", "xmlhttprequest", "ping", "csp_report", 
-                            "media", "websocket", "webtransport", "webbundle", "other"
-                        ] 
-                    }
-                }]
+                addRules: [allowlistRule(ruleId, domain)]
             });
         } else {
             await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [ruleId] });
@@ -60,6 +49,9 @@ export async function restoreSessionRules() {
             await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
         }
     }
+
+    // 迁移/修复：让已有的永久白名单在网络层生效
+    await syncAllowlist(settings.whitelist);
 
     // 恢复所有未过期的临时白名单规则
     if (settings.tempWhitelist && settings.tempWhitelist.length > 0) {
