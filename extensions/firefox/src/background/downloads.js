@@ -59,17 +59,10 @@ export function initDownloads() {
             const isLocalGeneration = rawUrl.startsWith('blob:') || rawUrl.startsWith('data:');
             
             // 🛡️ A-10 修复：移除 .svg 和 .zip 等可能存在风险的后缀，改为“任一不安全”即拦截
-            const safeLocalExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf', '.txt', '.csv', '.mp4', '.mp3'];
-            const isSafeExt = safeLocalExts.some(ext => name.endsWith(ext));
-            const isSafeMime = item.mime && (
-                item.mime.startsWith('image/') ||
-                item.mime === 'application/pdf' ||
-                item.mime === 'text/plain' ||
-                item.mime === 'text/csv'
-            );
-
             // 如果是从 Blob/Data 本地生成，且后缀或 MIME 不安全，直接拦截
-            if (isLocalGeneration && (!isSafeExt || !isSafeMime)) {
+            // 网页应用导出 xlsx/zip/json 走 blob: 是正常行为，只拦可执行或可挂载的载荷
+            const smuggleExt = /\.(exe|msi|msix|appx|scr|com|pif|hta|js|jse|vbs|vbe|wsf|lnk|bat|cmd|ps1|reg|dll|jar|apk|iso|img|vhd|vhdx|docm|xlsm|pptm|chm|url|sh|dmg|pkg|svg|html?)$/i;
+            if (isLocalGeneration && smuggleExt.test(name)) {
                 console.warn('🚨 [Download Guard] 检测到 HTML Smuggling (Blob/Data URL 走私)，强制拦截:', rawUrl);
                 grantForce(rawUrl); // 发放令牌
                 suggest();
