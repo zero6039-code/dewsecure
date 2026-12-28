@@ -170,14 +170,17 @@ export async function updateThreatIntel() {
         }
 
         console.log('✅ [ThreatIntel] 签名校验通过，写入本地缓存...');
-        const rulesData = JSON.parse(new TextDecoder().decode(rulesBuffer));
+        // 🔒 签名只覆盖 version/sha256/validUntil；附加配置必须放在被哈希的 payload 内，.sig 里的同名字段一律忽略
+        const payload = JSON.parse(new TextDecoder().decode(rulesBuffer));
+        const rulesData = Array.isArray(payload) ? payload : (payload.rules || []);
+        const extra = Array.isArray(payload) ? {} : payload;
         await chrome.storage.local.set({ [CACHE_KEY]: { rulesData, sigData }, [MAX_RULES_VERSION_KEY]: sigData.version });
         await applyRulesToDNR();
 
-        if (sigData.scriptlets) await syncScriptlets(sigData);
-        if (sigData.cosmetics)  await syncCosmeticRules(sigData);
-        if (sigData.youtube)    await syncYoutube(sigData.youtube);
-        if (sigData.cmp || sigData.procedural) await syncCmpAndProcedural(sigData);
+        if (extra.scriptlets) await syncScriptlets(extra);
+        if (extra.cosmetics)  await syncCosmeticRules(extra);
+        if (extra.youtube)    await syncYoutube(extra.youtube);
+        if (extra.cmp || extra.procedural) await syncCmpAndProcedural(extra);
 
     } catch (e) {
         console.warn('❌ [ThreatIntel] 拉取失败:', e);
