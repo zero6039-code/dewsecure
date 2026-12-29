@@ -7,6 +7,7 @@ import { HARD_SAFE_DOMAINS, isUgcHost } from './aiConfig.js';
 import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
+import { getSettings, DEFAULT_SETTINGS } from './settings.js';
 // 🚀 P-3 优化：静态导入，消除每次导航时的动态 import 开销
 import { assess, isSafeHost, decideNavigation } from './phishingDetector.js';
 import { getDomain } from 'tldts';
@@ -18,21 +19,22 @@ const isOwnWarningPage = (u) => typeof u === 'string' && u.startsWith(EXT_ORIGIN
 let cachedSettings = {};
 let cachedUser = null;
 
-async function initCache() {
-    // 初始化拉取一次
-    const { dewsecure_settings } = await chrome.storage.local.get('dewsecure_settings');
-    cachedSettings = dewsecure_settings || {};
-
-    // 监听 storage 变化，保持缓存最新
-    chrome.storage.onChanged.addListener((changes, namespace) => {
-        if (namespace === 'local') {
-            if (changes['dewsecure_settings']) {
-                cachedSettings = changes['dewsecure_settings'].newValue || {};
-            }
-        }
-    });
-}
-initCache().catch(console.warn);
+// 监听器必须在任何 await 之前同步注册：否则首次安装时默认设置若在读取期间写入，
+// 缓存会一直为空，phishingEnabled !== true 导致钓鱼导航拦截整段失效
+let settingsChanged = false;
+chrome.storage.onChanged.addListener((changes, namespace) => {
+    if (namespace === 'local' && changes['dewsecure_settings']) {
+        settingsChanged = true;
+        cachedSettings = { ...DEFAULT_SETTINGS, ...changes['dewsecure_settings'].newValue };
+    }
+});
+// 读取结果与默认值合并；导航监听需先等它完成（后台冷启动时的第一次导航）
+const settingsReady = getSettings().then((s) => {
+    if (!settingsChanged) cachedSettings = s;
+}).catch((e) => {
+    console.warn(e);
+    cachedSettings = { ...DEFAULT_SETTINGS };
+});
 
 // 🔒 冷启动 modelReady：供导航监听限时等待，避免 fail-open
 let phishModel = null;
@@ -72,6 +74,7 @@ export function initNavigation() {
         chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
             // 🔒 冷启动：首个导航最多等模型 400ms，超时降级走启发式
             await withTimeout(modelReady, 400);
+            await settingsReady;
 
             if (isOwnWarningPage(details.url) && details.frameId === 0) {
                 try {
