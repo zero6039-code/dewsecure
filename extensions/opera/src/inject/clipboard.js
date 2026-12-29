@@ -191,6 +191,9 @@
         // 4. A4 修复：诱导语检测改为多信号（CAPTCHA 文案 + Win+R + 覆盖层）
         function checkFixInducement() {
             if (!document.body) return;
+            // textContent 不触发布局；没有任何诱导关键词就不做昂贵的 innerText / getComputedStyle 扫描
+            if (!/win(dows)?\s*\+?\s*r|运行对话框|captcha|verify you are human|验证您是人类|人机验证|我不是机器人|i'm not a robot/i
+                .test(document.body.textContent || '')) return;
             const bodyText = document.body.innerText.toLowerCase();
             if (!bodyText) return;
 
@@ -233,10 +236,18 @@
         }
 
         // 🛡️ SAN-3 补丁：加入 MutationObserver 监听动态弹出的钓鱼遮罩层
-        let fixCheckTimeout;
+        // 节流而非防抖：页面持续改动 DOM 也无法让检测永远推迟
+        let fixCheckPending = false;
+        let lastFixCheck = 0;
         function scheduleFixCheck() {
-            if (fixCheckTimeout) clearTimeout(fixCheckTimeout);
-            fixCheckTimeout = setTimeout(checkFixInducement, 1000);
+            if (fixCheckPending) return;
+            fixCheckPending = true;
+            const wait = Math.max(1000, 3000 - (Date.now() - lastFixCheck));
+            setTimeout(() => {
+                fixCheckPending = false;
+                lastFixCheck = Date.now();
+                checkFixInducement();
+            }, wait);
         }
         
         // 初始检查
