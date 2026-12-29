@@ -13,6 +13,8 @@ import urllib.request
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+from protected import drop_protected
+
 H = 5                                   # 5 字节 = 40 bit 前缀，误报约 N/2^40
 MAGIC = b'DEW1'
 MIN_DOMAINS = 50_000                    # 低于此条数视为异常
@@ -101,6 +103,8 @@ def main():
     all_malicious = {d for d in all_malicious if not is_shared_root(d)}
     if before != len(all_malicious):
         print(f"🔍 共享托管根域剔除 {before - len(all_malicious)} 条")
+
+    all_malicious = set(drop_protected(all_malicious))
 
     # sanity 1：条数下限
     if len(all_malicious) < MIN_DOMAINS:

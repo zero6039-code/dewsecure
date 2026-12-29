@@ -44,6 +44,9 @@ function main() {
 
     for (const rule of data) {
       if (rule.action && rule.action.type === 'allow') continue;
+      // 带条件的规则（只在特定站点/资源类型生效）不能导出成全局 DNS 封锁
+      const c = rule.condition || {};
+      if (c.initiatorDomains || c.excludedInitiatorDomains || c.resourceTypes || c.requestMethods) continue;
       
       const urlFilter = rule.condition && rule.condition.urlFilter;
       if (!urlFilter) continue;
