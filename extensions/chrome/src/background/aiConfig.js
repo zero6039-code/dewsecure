@@ -24,7 +24,8 @@ export const UGC_HOSTING = [
     'github.io', 'pages.dev', 'workers.dev', 'netlify.app', 'vercel.app',
     'herokuapp.com', 'blogspot.com', 'weebly.com', 'wixsite.com', 'notion.site',
     'dropboxusercontent.com', 'aliyuncs.com', 'myqcloud.com',
-    'amazonaws.com', 'azurewebsites.net', 'windows.net'
+    'amazonaws.com', 'azurewebsites.net', 'windows.net',
+    'amplify.app', 'amplifyapp.com', 'bolt.host', 'gitbook.io', 'weeblysite.com', 'webflow.io', 'rehost.page'
 ];
 export const isUgcHost = (h) => UGC_HOSTING.some((d) => h === d || h.endsWith('.' + d));
 

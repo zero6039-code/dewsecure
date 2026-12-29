@@ -48,3 +48,10 @@ test('冒充标题 + 跨域收集表单告警', () =>
     assert.equal(fuse(facts({ claimText: 'paypal - log in', formHosts: ['collector.evil.example'] }), null).warn, true));
 test('冒充标题 + 盗链品牌图标 + 模型高分告警', () =>
     assert.equal(fuse(facts({ claimText: 'paypal - log in', iconHosts: ['www.paypal.com'] }), { p: 0.9 }).warn, true));
+
+test('免费托管平台 + 密码框 + 模型高分：页面内提示', () =>
+    assert.equal(fuse(facts({ host: 'x1.pages.dev', hasPw: true }), { p: 0.99 }).warn, true));
+test('同样页面没有敏感输入框不提示', () =>
+    assert.equal(fuse(facts({ host: 'x1.pages.dev' }), { p: 0.99 }).warn, false));
+test('自有域名的登录页不因模型高分提示', () =>
+    assert.equal(fuse(facts({ host: 'my-bank-portal.com', hasPw: true }), { p: 0.99 }).warn, false));

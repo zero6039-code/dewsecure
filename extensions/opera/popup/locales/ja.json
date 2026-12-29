@@ -148,5 +148,6 @@
   "support_contact": "お問い合わせ：",
   "btn_cancel": "キャンセル",
   "nav_protect": "保護",
-  "btnsupport": "コーヒーをおごる"
+  "btnsupport": "コーヒーをおごる",
+  "reason_free_host": "無料ホスティング上のページがパスワードや支払い情報を求めています"
 }

@@ -1,5 +1,6 @@
 import { getDomain } from 'tldts';
 import { BRAND_DOMAINS } from './brands.js';
+import { isUgcHost } from './aiConfig.js';
 
 const reg = (h) => getDomain(h, { allowPrivateDomains: true }) || h;
 // 🛡️ 保留原 heuristics.js 的合法 IDP 白名单（accounts.google.com 等）
@@ -33,9 +34,12 @@ export function fuse(f, prior) {
   if (f.obfuscated && f.inlineScriptBytes > 3000) s += 8;
   if (f.hasSeed) { s += 20; reasons.push({ key: 'reason_seed_phrase' }); }
   const p = (prior && prior.p) || 0, h = (prior && prior.heur) || 0;
+  // 任何人都能免费发布的平台上出现敏感输入框，且 URL 模型几乎确定：提示（不整页拦截）
+  const freeHost = isUgcHost(host) && p >= 0.97 && !!(f.hasPw || f.hasOtp || f.hasCard || f.hasSeed);
+  if (freeHost) { s += 30; reasons.push({ key: 'reason_free_host' }); }
   const raw = p >= 0.85 ? 25 : p >= 0.60 ? 15 : p >= 0.40 ? 6 : 0;
   // 页面上没有任何冒充证据时，URL 模型分数最多加 10 分
-  const evidence = claimed || f.formDataUrl || f.hasSeed;
+  const evidence = claimed || f.formDataUrl || f.hasSeed || freeHost;
   const boost = evidence ? raw : Math.min(raw, 10);
   const total = s + boost + Math.min(h, 5) * 4;
   return { warn: total >= 55, score: total, reasons };

@@ -138,6 +138,12 @@ export function decideNavigation(url, finding, aiProb) {
     if (aiProb >= 0.97 && structural) {
         return { block: true, reasons: finding.reasons.length ? [...finding.reasons] : ['ai-high-confidence'] };
     }
+    // 带连字符的主机名/租户名里直接写着索要凭据的词，且模型几乎确定
+    const platform = UGC_HOSTING.find(d => onDomain(host, d));
+    const label = platform ? host.slice(0, Math.max(0, host.length - platform.length - 1)) : host;
+    if (aiProb >= 0.99 && host.includes('-') && hasCredentialWord([label])) {
+        return { block: true, reasons: finding.reasons.length ? [...finding.reasons] : ['ai-high-confidence'] };
+    }
     return { block: false, reasons: [...finding.reasons] };
 }
 
