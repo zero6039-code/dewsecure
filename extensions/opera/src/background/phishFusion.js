@@ -20,7 +20,9 @@ const SHARED_ASSET = /(^|\.)(gstatic\.com|googleapis\.com|googleusercontent\.com
 
 export function fuse(f, prior) {
   const host = f.host, reasons = []; let s = 0;
-  const claimed = claimedBrands(f.claimText.replace(SSO_PHRASE, ' ')).find((b) => !official(b, host));
+  // 页面自己在收密码时不做剔除，否则钓鱼页只要把标题写成 “Sign in with X” 就能绕过
+  const title = f.hasPw || f.hasOtp ? f.claimText : f.claimText.replace(SSO_PHRASE, ' ');
+  const claimed = claimedBrands(title).find((b) => !official(b, host));
   if (claimed) { s += AMBIGUOUS.has(claimed) ? 15 : 30; reasons.push({ key: 'reason_brand_title', arg: claimed }); }
   // 只有“标题自称 X 且盗链 X 的图片/图标”才算盗链证据
   const hot = [...f.imgHosts, ...f.iconHosts].filter((h) => !SHARED_ASSET.test(h)).map(brandOfHost)

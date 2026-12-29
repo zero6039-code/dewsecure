@@ -21,6 +21,8 @@ const BENIGN = [
     'https://docs.google.com/document/d/abc123/edit',
     'https://www.apple.com.cn/shop',
     'http://192.168.1.1/login',
+    'https://amazonas.gov.br/login',
+    'https://hotelamazonas.com/account',
 ];
 const PHISH = [
     'https://paypal-secure-login.xyz/verify',
@@ -31,6 +33,8 @@ const PHISH = [
     'https://micros0ft-login.web.core.windows.net/',
     'https://maybank2u.secure-my.com/login',
     'http://203.0.113.7/login',
+    'https://g00gle.com/',
+    'https://netflix-payment.com/',
 ];
 
 for (const u of BENIGN) test('放行 ' + u, () => assert.equal(blocked(u), false));
@@ -55,3 +59,5 @@ test('同样页面没有敏感输入框不提示', () =>
     assert.equal(fuse(facts({ host: 'x1.pages.dev' }), { p: 0.99 }).warn, false));
 test('自有域名的登录页不因模型高分提示', () =>
     assert.equal(fuse(facts({ host: 'my-bank-portal.com', hasPw: true }), { p: 0.99 }).warn, false));
+test('钓鱼页用 “Sign in with X” 标题不能绕过', () =>
+    assert.equal(fuse(facts({ claimText: 'sign in with microsoft', hasPw: true, formHosts: ['c.evil.example'] }), { p: 0.99 }).warn, true));

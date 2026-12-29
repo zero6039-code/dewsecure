@@ -3,8 +3,9 @@ export function initDomNavigationHook(ctx) {
     const _anchorClick = HTMLAnchorElement.prototype.click;
     const _formSubmit = HTMLFormElement.prototype.submit;
 
-    // 下载链接和非 http(s) 协议（blob:/data:/mailto:/tel:）不是弹窗广告
-    const isNavigational = (a) => /^https?:/i.test(a.href) && !a.hasAttribute('download');
+    // 非 http(s) 协议（blob:/data:/mailto:/tel:）不是弹窗广告。
+    // 不能信任 download 属性：浏览器对跨域链接会忽略它，广告脚本可借此绕过
+    const isNavigational = (a) => /^https?:/i.test(a.href);
 
     // 3. A 标签点击
     try {

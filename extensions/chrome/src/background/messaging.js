@@ -108,8 +108,8 @@ export function initMessaging() {
                 try {
                     // 🔒 仅公网 http(s) 图片、限 2MB、不带凭据，避免页面借后台身份探测内网
                     const u = new URL(message.url);
-                    const h = u.hostname;
-                    if (!/^https?:$/.test(u.protocol) || h === 'localhost' || h.startsWith('[') ||
+                    const h = u.hostname.replace(/\.+$/, '');
+                    if (!/^https?:$/.test(u.protocol) || !h.includes('.') || h.startsWith('[') ||
                         /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) ||
                         /\.(local|internal|home\.arpa|localhost)$/.test(h)) throw new Error('blocked url');
                     const res = await fetch(u.href, { credentials: 'omit', redirect: 'error' });

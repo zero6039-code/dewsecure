@@ -7,7 +7,7 @@ import { UGC_HOSTING, isUgcHost } from './aiConfig.js';
 const RISKY_SUFFIX = new Set(['xyz', 'top', 'cc', 'tk', 'ml', 'ga', 'cf', 'gq', 'work', 'link', 'click', 'online', 'site']);
 // 只有品牌词不足以拦截；必须同时出现“索要凭据”类词汇或高风险后缀
 const CREDENTIAL_WORDS = ['login', 'signin', 'logon', 'verify', 'verification', 'secure', 'security', 'account',
-    'billing', 'recovery', 'unlock', 'confirm', 'update', 'support', 'wallet', 'password', 'suspended'];
+    'billing', 'recovery', 'unlock', 'confirm', 'update', 'support', 'wallet', 'password', 'suspended', 'payment', 'airdrop'];
 const BRAND_ALIASES = { maybank2u: 'maybank', cimbclicks: 'cimb' };
 // 企业 SaaS 多租户：子域名里带客户/品牌名是正常现象，交给页面内容阶段判断
 const TENANT_SAAS = ['okta.com', 'myworkdayjobs.com', 'myworkday.com'];
@@ -92,6 +92,7 @@ export function assess(url) {
     } else {
         const subLabels = (p.subdomain || '').split('.').filter(Boolean);
         const hostTokens = [...subLabels, p.domainWithoutSuffix || ''].flatMap(tokens);
+        const rawTokens = [...subLabels, p.domainWithoutSuffix || ''].flatMap(l => l.split(/[^a-z0-9]+/));
         const risky = RISKY_SUFFIX.has(p.publicSuffix);
         const ask = hasCredentialWord([host, ...pathTokens]);
         const saas = TENANT_SAAS.some(d => onDomain(host, d));
@@ -105,8 +106,18 @@ export function assess(url) {
                 score += 6;
                 continue;
             }
-            const glued = brand.length >= 6 && (p.domainWithoutSuffix || '').includes(brand) && !hostTokens.includes(brand);
-            if (hostTokens.includes(brand) || (glued && ask)) {
+            // 粘连写法（paypalsecurelogin）：品牌以外的部分本身要是凭据词，避免 amazonas.gov.br/login 误报
+            const label = p.domainWithoutSuffix || '';
+            const rest = label.replace(brand, '');
+            const glued = brand.length >= 6 && label.includes(brand) && !hostTokens.includes(brand) &&
+                (risky || CREDENTIAL_WORDS.some(w => rest.includes(w)));
+            // g00gle / paypa1：只有归一化后才认得出品牌，本身就是刻意仿冒
+            const lookalike = hostTokens.includes(brand) && !rawTokens.includes(brand) &&
+                !rawTokens.some(t => BRAND_ALIASES[t] === brand);
+            if (lookalike) {
+                reasons.push('brand-lookalike:' + brand);
+                score += 5;
+            } else if (hostTokens.includes(brand) || glued) {
                 reasons.push('brand-in-host:' + brand);
                 score += saas ? 1 : (ask || risky) ? 5 : 2;
             } else if (!isUgc && pathTokens.includes(brand)) {

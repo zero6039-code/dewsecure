@@ -122,12 +122,20 @@ export async function removeTempAllowRule(domain) {
     await removeRuleIdMappingUnsafe(domain);
 }
 
+// 从警告页“继续访问”：只放行页面本身，页面发出的请求仍受全部规则约束
+export function navigationOnlyRule(id, domain) {
+    return {
+        id, priority: 2147483646,
+        action: { type: 'allow' },
+        condition: { requestDomains: [domain], resourceTypes: ['main_frame'] },
+    };
+}
 // 用户白名单必须作用于网络层：allowAllRequests 放行该页面框架树内的全部请求
 export function allowlistRule(id, domain) {
     return {
         id, priority: 2147483646,
         action: { type: 'allowAllRequests' },
-        condition: { requestDomains: [domain], resourceTypes: ['main_frame', 'sub_frame'] },
+        condition: { requestDomains: [domain], resourceTypes: ['main_frame'] },
     };
 }
 export function syncAllowlist(domains) {

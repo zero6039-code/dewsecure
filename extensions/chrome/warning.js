@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 btnContinue.disabled = true;
                 btnContinue.textContent = dict['warn_btn_bypassing'] || "Bypassing...";
 
-                chrome.runtime.sendMessage({ type: 'ADD_TEMP_WHITELIST', domain: pureDomain }, (res) => {
+                chrome.runtime.sendMessage({ type: 'ADD_TEMP_WHITELIST', domain: pureDomain, scope: 'navigation' }, (res) => {
                     if (res && res.ok) {
                         setTimeout(() => {
                             window.location.href = targetUrlObj.href;

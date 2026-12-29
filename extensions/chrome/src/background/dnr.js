@@ -1,5 +1,5 @@
 import { getSettings, SETTINGS_KEY } from './settings.js';
-import { allowlistRule, syncAllowlist } from './dnrOwner.js';
+import { allowlistRule, navigationOnlyRule, syncAllowlist } from './dnrOwner.js';
 
 // 🔒 M-5 修复：持久化自增规则 ID 映射，避免哈希碰撞
 async function getOrCreateRuleId(domain) {
@@ -12,7 +12,7 @@ async function getOrCreateRuleId(domain) {
     return newId;
 }
 
-export async function applySessionRuleForDomain(domain, shouldAllow) {
+export async function applySessionRuleForDomain(domain, shouldAllow, navOnly = false) {
     if (domain === 'dewsecure.com' || domain.endsWith('.dewsecure.com')) return;
     
     try {
@@ -20,7 +20,7 @@ export async function applySessionRuleForDomain(domain, shouldAllow) {
         if (shouldAllow) {
             await chrome.declarativeNetRequest.updateSessionRules({
                 removeRuleIds: [ruleId],
-                addRules: [allowlistRule(ruleId, domain)]
+                addRules: [(navOnly ? navigationOnlyRule : allowlistRule)(ruleId, domain)]
             });
         } else {
             await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [ruleId] });
@@ -56,7 +56,7 @@ export async function restoreSessionRules() {
     // 恢复所有未过期的临时白名单规则
     if (settings.tempWhitelist && settings.tempWhitelist.length > 0) {
         for (const d of settings.tempWhitelist) {
-            await applySessionRuleForDomain(d, true);
+            await applySessionRuleForDomain(d, true, (settings.tempNavOnly || []).includes(d));
         }
     }
 }
