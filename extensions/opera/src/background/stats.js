@@ -114,8 +114,8 @@ export function initStatsListener() {
 
     // 4. 游标与节流持久化，按规则过滤
     if (chrome.declarativeNetRequest?.getMatchedRules) {
-        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_'];
-        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware']);
+        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_', 'regional__'];
+        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware', 'regional']);
         const isBlockRule = ({ rulesetId, ruleId }) =>
             BLOCK_RULESET_PREFIXES.some(p => (rulesetId || '').startsWith(p)) ||
             BLOCK_RULESETS_EXACT.has(rulesetId) ||

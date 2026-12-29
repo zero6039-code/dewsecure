@@ -1,52 +1,49 @@
-name: Auto Update Rules
+name: Update filter rules
 
 on:
   schedule:
-    - cron: '0 0 * * 0'  # 每周日 UTC 00:00
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: write
+  pull-requests: write
+
 jobs:
-  update-rules:
+  update:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write # 需要写 PR 的权限
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: extensions/chrome/package-lock.json
+          node-version: '22'
 
-      - name: 安装依赖
-        working-directory: extensions/chrome
-        run: npm ci
-
-      - name: 转换规则
-        working-directory: extensions/chrome
-        run: npm run update-rules
-
-      - name: 检查变化
-        id: check
+      # 任何一个下载失败都直接终止，不用残缺数据覆盖现有规则
+      - name: Download AdGuard filters
         run: |
-          if git diff --quiet extensions/chrome/rules/; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-          else
-            echo "changed=true" >> $GITHUB_OUTPUT
-            git diff --stat extensions/chrome/rules/
-          fi
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lists"
+          for id in 2 3 224; do
+            curl -fsS --retry 3 -o "$RUNNER_TEMP/lists/$id.txt" \
+              "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/platforms/extension/chromium/filters/$id.txt"
+          done
 
-      # 🛡️ S-11 修复：不再直推 main，而是创建 PR 供人工审查
-      - name: 创建 Pull Request
-        if: steps.check.outputs.changed == 'true'
+      - name: Build rulesets
+        run: |
+          node scripts/build-filterlists.mjs "$RUNNER_TEMP/lists"
+          node scripts/build-cosmetics.mjs "$RUNNER_TEMP/lists/2.txt" "$RUNNER_TEMP/lists/224.txt"
+
+      - name: Test
+        run: |
+          npm ci --ignore-scripts --prefix extensions/chrome
+          cd extensions/chrome && node --test tests/*.test.mjs
+
+      # 不自动合并：规则变更需要人工过目
+      - name: Create Pull Request
         uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c
         with:
-          token: ${{ secrets.PAT_TOKEN }}
-          commit-message: "chore(rules): auto-update ad rules"
-          title: "🤖 Rules Update: Auto-generated"
-          body: |
-            这是一个自动生成的规则更新 PR。
-            **请人工检查 `git diff` 确认没有误杀正常网站，且规则数量变化在合理范围内再合并！**
-          branch: auto-update-rules
-          delete-branch: true
+          commit-message: "chore(rules): refresh AdGuard-derived rulesets"
+          title: "Refresh AdGuard-derived rulesets"
+          branch: auto-update-filter-rules
+          add-paths: extensions/*/rules/*.json

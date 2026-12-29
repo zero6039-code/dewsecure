@@ -1,5 +1,5 @@
-const ADS_RULESETS_DEFAULT = ['ads_1a', 'ads_1b', 'ads_2', 'ads_3', 'ads_4', 'anti_affiliate'];
-const TRACKER_RULESETS_DEFAULT = ['trackers_1a', 'trackers_1b', 'trackers_2a', 'trackers_2b'];
+const ADS_RULESETS_DEFAULT = ['ads_1a', 'ads_1b', 'ads_2', 'ads_3', 'ads_4', 'regional', 'anti_affiliate', 'ads_extra'];
+const TRACKER_RULESETS_DEFAULT = ['trackers_1a', 'trackers_1b', 'trackers_2a', 'trackers_2b', 'trackers_extra'];
 const EXTRA_RULESETS_DEFAULT = ['annoyances'];
 let _rulesetIndex = null;
 async function getRulesetIndex() {
@@ -10,7 +10,7 @@ async function getRulesetIndex() {
         _rulesetIndex = await res.json();
     } catch (e) {
         if (navigator.userAgent.includes('Firefox')) {
-            _rulesetIndex = { allowlist: ['allowlist__p1'], ads: ['ads_1a__p1'], trackers: ['trackers_1a__p1'], extra: ['annoyances__p1'] };
+            _rulesetIndex = { allowlist: ['allowlist__p1'], ads: ['ads__p1'], trackers: ['trackers__p1'], extra: ['extra__p1'] };
         } else {
             _rulesetIndex = { ads: ADS_RULESETS_DEFAULT, trackers: TRACKER_RULESETS_DEFAULT, extra: EXTRA_RULESETS_DEFAULT };
         }
