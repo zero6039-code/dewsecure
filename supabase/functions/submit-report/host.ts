@@ -1,5 +1,4 @@
-// TODO: 上线前固定 tldts 精确版本（如 npm:tldts@6.1.13）
-import { parse } from 'npm:tldts@6';
+import { parse } from 'npm:tldts@6.1.86';
 
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
