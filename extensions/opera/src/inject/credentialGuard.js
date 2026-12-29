@@ -86,34 +86,49 @@ import { getDomain } from 'tldts';
         return '';
     }
 
-    async function isCredentialLeak(url, body) {
-        if (!url) return false;
+    const passwords = () => Array.from(document.querySelectorAll('input[type="password"]'))
+        .map(i => i.value).filter(v => v && v.length >= 4);
+
+    // 能同步读出的请求体直接返回文本；Blob 返回 null
+    function syncBodyText(body) {
+        if (typeof body === 'string') return body;
+        if (body instanceof URLSearchParams) return body.toString();
+        if (body instanceof FormData) {
+            let s = '';
+            for (const [k, v] of body.entries()) s += k + '=' + (typeof v === 'string' ? v : '') + '&';
+            return s;
+        }
+        if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return new TextDecoder().decode(body);
+        return null;
+    }
+
+    function checkLeak(url, text) {
+        if (!url || !text) return false;
         try {
             const target = new URL(String(url), location.href);
             // 🛡️ B-1 修复：精准判定同站
             if (getSite(target.hostname) === getSite(location.hostname)) return false;
-
-            const pws = Array.from(document.querySelectorAll('input[type="password"]')).map(i => i.value).filter(v => v && v.length >= 4);
-            if (pws.length === 0) return false;
-
-            // 🛡️ B-2 修复：await 异步提取
-            const text = await bodyText(body);
-            if (!text) {
-                console.warn('[DewSecure] ⚠️ bodyText 解析为空，无法检测内容');
-                return false;
-            }
-
-            for (const pw of pws) {
-                if (text.includes(pw) || text.includes(encodeURIComponent(pw))) {
-                    console.warn('[DewSecure] 🚨 拦截到跨域密码外传! 目标:', target.hostname);
-                    showLeakWarning(target.hostname);
-                    return true;
-                }
-            }
+            // 原文、URL 编码、表单编码、JSON 转义都要匹配
+            const hit = passwords().some(pw => [
+                pw, encodeURIComponent(pw), new URLSearchParams({ p: pw }).toString().slice(2), JSON.stringify(pw).slice(1, -1)
+            ].some(v => text.includes(v)));
+            if (!hit) return false;
+            console.warn('[DewSecure] 🚨 拦截到跨域密码外传! 目标:', target.hostname);
+            showLeakWarning(target.hostname);
+            return true;
         } catch (e) {
-            console.error('[DewSecure] isCredentialLeak 异常:', e);
+            console.error('[DewSecure] checkLeak 异常:', e);
+            return false;
         }
-        return false;
+    }
+
+    async function isCredentialLeak(url, body) {
+        let text = syncBodyText(body);
+        if (text === null) {
+            if (body instanceof Blob) text = body.size < 1_000_000 ? await body.text().catch(() => '') : '';
+            else if (body && typeof body.then === 'function') text = await body.catch(() => '');
+        }
+        return checkLeak(url, text);
     }
 
     // 1. Hook fetch (支持 Request 对象深度解析)
@@ -148,17 +163,9 @@ import { getDomain } from 'tldts';
         return nativeXHROpen.apply(this, arguments);
     };
     XMLHttpRequest.prototype.send = function(body) {
-        // 同步抓取密码快照
-        if (body && typeof body === 'string') {
-            const pws = Array.from(document.querySelectorAll('input[type="password"]')).map(i => i.value).filter(v => v && v.length >= 4);
-            if (pws.length > 0) {
-                const targetUrl = this.__dw_url;
-                isCredentialLeak(targetUrl, body).then(isLeak => {
-                    if (isLeak) {
-                        this.abort(); // 如果异步检查发现泄露，强制中断
-                    }
-                });
-            }
+        // 必须在发送前同步判断：事后 abort() 时数据往往已经发出
+        if (body != null && passwords().length > 0 && checkLeak(this.__dw_url, syncBodyText(body))) {
+            throw new DOMException('DewSecure: Blocked cross-origin credential transmission', 'NetworkError');
         }
         return nativeXHRSend.apply(this, arguments);
     };
@@ -167,20 +174,8 @@ import { getDomain } from 'tldts';
     const nativeBeacon = navigator.sendBeacon;
     if (nativeBeacon) {
         navigator.sendBeacon = function(url, data) {
-            // Beacon 无法拦截请求，只能同步判断
-            const pws = Array.from(document.querySelectorAll('input[type="password"]')).map(i => i.value).filter(v => v && v.length >= 4);
-            if (pws.length > 0 && (typeof data === 'string' || data instanceof URLSearchParams || data instanceof FormData)) {
-                let bodyStr = '';
-                if (typeof data === 'string') bodyStr = data;
-                else if (data instanceof URLSearchParams) bodyStr = data.toString();
-                else if (data instanceof FormData) for (let [k,v] of data.entries()) bodyStr += k+'='+v+'&';
-                
-                const target = new URL(String(url), location.href);
-                if (getSite(target.hostname) !== getSite(location.hostname) && pws.some(pw => bodyStr.includes(pw))) {
-                    showLeakWarning(target.hostname);
-                    return false;
-                }
-            }
+            // Beacon 只能同步判断（Blob 无法同步读取，不在此覆盖）
+            if (data != null && passwords().length > 0 && checkLeak(url, syncBodyText(data))) return false;
             return nativeBeacon.apply(this, arguments);
         };
     }
@@ -189,20 +184,9 @@ import { getDomain } from 'tldts';
     if (window.WebSocket) {
         const nativeWsSend = WebSocket.prototype.send;
         WebSocket.prototype.send = function(data) {
-            if (typeof data === 'string') {
-                const pws = Array.from(document.querySelectorAll('input[type="password"]')).map(i => i.value).filter(v => v && v.length >= 4);
-                if (pws.length > 0) {
-                    // 注意：WebSocket url 是 ws:// 或 wss://
-                    const targetUrl = this.url.replace(/^ws/, 'http');
-                    try {
-                        const target = new URL(targetUrl);
-                        if (getSite(target.hostname) !== getSite(location.hostname) && pws.some(pw => data.includes(pw))) {
-                            showLeakWarning(target.hostname);
-                            this.close();
-                            throw new Error('DewSecure: Blocked cross-origin credential transmission via WebSocket');
-                        }
-                    } catch(e) {}
-                }
+            if (typeof data === 'string' && passwords().length > 0 && checkLeak(this.url.replace(/^ws/, 'http'), data)) {
+                this.close();
+                return;
             }
             return nativeWsSend.apply(this, arguments);
         };

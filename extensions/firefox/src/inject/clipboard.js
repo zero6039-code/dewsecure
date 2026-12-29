@@ -77,7 +77,8 @@
 
         // 🛡️ SAN-3 修复：引入 NFKC 标准化与高精度指令分类
         const CLIPBOARD_RISK = [
-            [/powershell(\.exe)?\s+.*(-e|-enc|-encodedcommand|iex|invoke-expression|downloadstring)/i, 'powershell'],
+            // -ExecutionPolicy 之类的正常参数不算；要求编码命令、下载执行或隐藏窗口
+            [/powershell(\.exe)?\b.*(\s-(e|ec|en|enc|enco[a-z]*)\s+[a-z0-9+\/=]{16,}|\biex\b|invoke-expression|downloadstring|downloadfile|\s-w(indowstyle)?\s+h(id(den)?)?\b|\b(irm|iwr|invoke-restmethod|invoke-webrequest)\b.*https?:)/i, 'powershell'],
             [/\bmshta(\.exe)?\s+(https?:|vbscript:|javascript:)/i, 'mshta'],
             [/\b(curl|wget)\b[^|\n]*\|\s*(ba)?sh\b/i, 'pipe-to-shell'],
             [/\bcmd(\.exe)?\s*\/[ck]\s+/i, 'cmd'],
@@ -181,9 +182,8 @@
                 const text = sel ? sel.toString() : '';
                 if (classifyClipboard(text) !== null) {
                     console.warn('[DewSecure] 拦截到原生危险的 copy 事件');
+                    // 用户手动选中复制：只提醒，不阻止（脚本写入由上面的 setData/execCommand/writeText 钩子拦截）
                     showClipboardWarning();
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
                 }
             } catch (_) {}
         }, true);
