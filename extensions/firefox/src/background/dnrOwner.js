@@ -7,6 +7,7 @@ export const RANGE = {
     privacy:  [10001, 10099],       // 隐私去参 / HTTPS 升级 / Sec-GPC（N-11 将扩到 10004）
     mining:   [900000, 900999],     // 挖矿拦截
     official: [999999, 999999],     // 全局最高优先级放行
+    allowlist: [2000000, 2004999],  // 用户永久白名单
     intel:    [1000000, 1029999],   // 威胁情报（30,000 容量）
 };
 
@@ -119,4 +120,26 @@ export async function removeTempAllowRule(domain) {
         await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [id] });
     }
     await removeRuleIdMappingUnsafe(domain);
+}
+
+// 从警告页“继续访问”：只放行页面本身，页面发出的请求仍受全部规则约束
+export function navigationOnlyRule(id, domain) {
+    return {
+        id, priority: 2147483646,
+        action: { type: 'allow' },
+        condition: { requestDomains: [domain], resourceTypes: ['main_frame'] },
+    };
+}
+// 用户白名单必须作用于网络层：allowAllRequests 放行该页面框架树内的全部请求
+export function allowlistRule(id, domain) {
+    return {
+        id, priority: 2147483646,
+        action: { type: 'allowAllRequests' },
+        condition: { requestDomains: [domain], resourceTypes: ['main_frame'] },
+    };
+}
+export function syncAllowlist(domains) {
+    const [lo, hi] = RANGE.allowlist;
+    const list = (domains || []).filter(d => /^[a-z0-9.-]+$/i.test(d)).slice(0, hi - lo + 1);
+    return syncRules(RANGE.allowlist, list.map((d, i) => allowlistRule(lo + i, d)));
 }

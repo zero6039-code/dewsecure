@@ -13,6 +13,9 @@ import urllib.request
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+import re
+from protected import drop_protected
+
 H = 5                                   # 5 字节 = 40 bit 前缀，误报约 N/2^40
 MAGIC = b'DEW1'
 MIN_DOMAINS = 50_000                    # 低于此条数视为异常
@@ -34,14 +37,33 @@ SHARED_HOSTING_ROOTS = {
 def h40(s: str) -> bytes:
     return hashlib.sha256(s.encode('utf-8')).digest()[:H]
 
+# 上游在 2026 年改了地址并把仓库内文件拆分，旧的单文件 raw 链接返回 404
+PHISHING_DB_PRIMARY = ["https://phish.co.za/latest/phishing-domains-ACTIVE.txt"]
+_PARTS = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/"
+_DOMAIN_RE = re.compile(r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$")
+
+def _get(url: str) -> str:
+    req = urllib.request.Request(url, headers={'User-Agent': 'DewSecure-intel-builder'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read().decode('utf-8')
+
+def parse_domains(text: str) -> set:
+    # 只接受长得像域名的行，错误页面不会被当成数据
+    lines = (ln.strip().lower() for ln in text.splitlines())
+    return {ln for ln in lines if _DOMAIN_RE.match(ln)}
+
 def fetch_phishing_db() -> set:
-    url = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt"
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            text = r.read().decode('utf-8')
-        return {ln.strip().lower() for ln in text.splitlines()
-                if ln.strip() and not ln.startswith('#')}
+        out = parse_domains("\n".join(_get(u) for u in PHISHING_DB_PRIMARY))
+        if len(out) >= MIN_DOMAINS:
+            return out
+        print(f"⚠️ 主下载源只返回 {len(out)} 条，改用 GitHub 分片")
+    except Exception as e:
+        print(f"⚠️ 主下载源失败: {e}，改用 GitHub 分片")
+    try:
+        names = _get(_PARTS + "phishing-domains-ACTIVE.manifest.txt").split()
+        names = [n for n in names if re.fullmatch(r"phishing-domains-ACTIVE\d+\.txt", n)]
+        return parse_domains("\n".join(_get(_PARTS + n) for n in names))
     except Exception as e:
         print(f"❌ Phishing.Database 拉取失败: {e}")
         sys.exit(1)
@@ -101,6 +123,8 @@ def main():
     all_malicious = {d for d in all_malicious if not is_shared_root(d)}
     if before != len(all_malicious):
         print(f"🔍 共享托管根域剔除 {before - len(all_malicious)} 条")
+
+    all_malicious = set(drop_protected(all_malicious))
 
     # sanity 1：条数下限
     if len(all_malicious) < MIN_DOMAINS:

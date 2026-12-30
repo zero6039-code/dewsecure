@@ -105,6 +105,16 @@
         "path": "rules/ads-4.json"
       },
       {
+        "id": "regional",
+        "enabled": true,
+        "path": "rules/regional.json"
+      },
+      {
+        "id": "ads_extra",
+        "enabled": true,
+        "path": "rules/ads-extra.json"
+      },
+      {
         "id": "trackers_1a",
         "enabled": true,
         "path": "rules/trackers-1a.json"
@@ -123,6 +133,11 @@
         "id": "trackers_2b",
         "enabled": true,
         "path": "rules/trackers-2b.json"
+      },
+      {
+        "id": "trackers_extra",
+        "enabled": true,
+        "path": "rules/trackers-extra.json"
       },
       {
         "id": "anti_affiliate",

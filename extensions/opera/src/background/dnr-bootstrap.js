@@ -38,10 +38,13 @@ export function bootstrapDNR() {
     // 🚀 注入隐私净化动态规则 (不受静态额度限制，绝不与 11 万条规则冲突)
     const privacyRules = [
         ...trackingRules(),
-        // 2. 强制 HTTPS 升级 (优先级 10)
+        // 2. 强制 HTTPS 升级
+        // 只匹配 http 且优先级必须是 1：Firefox 中无条件的高优先级 upgradeScheme 会匹配 https 请求
+        // 并压过全部静态拦截规则，导致广告/跟踪拦截完全失效
         {
-            "id": 10001, "priority": 10, "action": { "type": "upgradeScheme" },
+            "id": 10001, "priority": 1, "action": { "type": "upgradeScheme" },
             "condition": {
+                "urlFilter": "|http://",
                 "resourceTypes": ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest", "ping", "csp_report", "media", "websocket", "other"]
             }
         },

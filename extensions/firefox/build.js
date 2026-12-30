@@ -1,3 +1,4 @@
+import { mergeDomainRules } from '../../scripts/merge-dnr.mjs';
 import esbuild from 'esbuild';
 import fs from 'fs';
 import path from 'path';
@@ -87,65 +88,58 @@ function generateFirefoxManifest() {
 }
 
 
+// Firefox 的静态规则上限是 30,000 条、最多同时启用 20 个规则集。
+// 按文件切成很多小块时只有前 20 块能启用，大部分规则实际不生效。
+// 这里把条件相同的 "||域名^" 规则合并为 requestDomains 分组（匹配语义一致），再按类别打包。
+const MAX_BYTES = 3_500_000;
+
 function splitRulesets() {
-    console.log('✂️ 正在切分 Firefox 规则文件 (每块 1500 条)...');
+    console.log('✂️ 正在合并打包 Firefox 规则集...');
     const rulesDir = path.join('dist', 'rules');
-    const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.json') && !f.includes('.p'));
-    
-    const index = { allowlist: [], ads: [], trackers: [], extra: [] };
-    
-    // 定义文件到索引的映射
-    const getTargetArr = (filename) => {
-        if (filename.includes('allowlist')) return index.allowlist;
-        if (filename.includes('tracker')) return index.trackers;
-        if (filename.includes('annoyance')) return index.extra;
-        return index.ads;
-    };
+    const files = fs.readdirSync(rulesDir)
+        .filter(f => f.endsWith('.json') && !f.includes('.p') && f !== 'cosmetic.json' && f !== 'ruleset-index.json');
 
-    const manifestPath = path.join('dist', 'manifest.json');
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    const newRuleResources = [];
-
+    const category = (f) => f.includes('allowlist') ? 'allowlist' : f.includes('tracker') ? 'trackers' : f.includes('annoyance') ? 'extra' : 'ads';
+    const buckets = { allowlist: [], ads: [], trackers: [], extra: [] };
     for (const file of files) {
-        const baseId = file.replace('.json', '').replace(/-/g, '_');
-        let rules = [];
-        try {
-            rules = JSON.parse(fs.readFileSync(path.join(rulesDir, file), 'utf8'));
-        } catch (e) {
-            console.warn(`⚠️ 无法解析 ${file}, 跳过切分`);
-            continue;
-        }
-        if (!Array.isArray(rules)) rules = [rules];
-
-        const CHUNK_SIZE = 1500;
-        const chunks = Math.ceil(rules.length / CHUNK_SIZE);
-        const targetArr = getTargetArr(file);
-
-        for (let i = 0; i < chunks; i++) {
-            const chunk = rules.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-            const chunkId = `${baseId}__p${i + 1}`;
-            const chunkFile = `${baseId}.p${i + 1}.json`;
-            
-            fs.writeFileSync(path.join(rulesDir, chunkFile), JSON.stringify(chunk, null, 2));
-            targetArr.push(chunkId);
-            
-            // 仅 allowlist 默认开启，其余全部 false，交由代码动态启用
-            newRuleResources.push({
-                id: chunkId,
-                enabled: baseId === 'allowlist',
-                path: `rules/${chunkFile}`
-            });
-        }
-        
-        // 删除原文件，防止冲突和体积增大
+        // 解析失败直接让构建失败，避免悄悄丢掉一整类规则
+        buckets[category(file)].push(...JSON.parse(fs.readFileSync(path.join(rulesDir, file), 'utf8')));
         fs.unlinkSync(path.join(rulesDir, file));
     }
 
-    manifest.declarative_net_request.rule_resources = newRuleResources;
+    const index = { allowlist: [], ads: [], trackers: [], extra: [] };
+    const resources = [];
+    let total = 0;
+    for (const [name, list] of Object.entries(buckets)) {
+        const rules = mergeDomainRules(list);
+        const chunks = [[]];
+        let size = 0;
+        for (const rule of rules) {
+            const length = JSON.stringify(rule).length + 1;
+            if (size + length > MAX_BYTES && chunks.at(-1).length) { chunks.push([]); size = 0; }
+            chunks.at(-1).push(rule);
+            size += length;
+        }
+        chunks.filter((c) => c.length).forEach((chunk, i) => {
+            const id = `${name}__p${i + 1}`;
+            const file = `${name}.p${i + 1}.json`;
+            fs.writeFileSync(path.join(rulesDir, file), JSON.stringify(chunk.map((r, n) => ({ ...r, id: n + 1 }))));
+            index[name].push(id);
+            // 仅 allowlist 默认开启，其余由代码动态启用
+            resources.push({ id, enabled: name === 'allowlist', path: `rules/${file}` });
+        });
+        total += rules.length;
+    }
+    if (total > 30000 || resources.length > 20) {
+        throw new Error(`超出 Firefox 上限: ${total} 条规则 / ${resources.length} 个规则集`);
+    }
+
+    const manifestPath = path.join('dist', 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.declarative_net_request.rule_resources = resources;
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     fs.writeFileSync(path.join(rulesDir, 'ruleset-index.json'), JSON.stringify(index, null, 2));
-    
-    console.log(`✅ 切分完成: 原 ${files.length} 个文件切分为 ${newRuleResources.length} 个块。`);
+    console.log(`✅ 打包完成: ${total} 条规则 / ${resources.length} 个规则集`);
 }
 
 async function build() {
@@ -212,7 +206,10 @@ function copyStatic() {
     console.log('Firefox 扩展构建完成!');
 }
 
-build().catch(console.error);
+build().catch((e) => {
+    console.error(e);
+    process.exit(1); // 构建失败必须让 CI 停下来，避免打包出残缺版本
+});
 
 // 复制 zxing wasm
 const wasmSrc = path.join('..', 'chrome', 'node_modules', 'zxing-wasm', 'dist', 'reader', 'zxing_reader.wasm');

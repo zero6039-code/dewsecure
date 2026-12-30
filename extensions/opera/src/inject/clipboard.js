@@ -77,7 +77,8 @@
 
         // 🛡️ SAN-3 修复：引入 NFKC 标准化与高精度指令分类
         const CLIPBOARD_RISK = [
-            [/powershell(\.exe)?\s+.*(-e|-enc|-encodedcommand|iex|invoke-expression|downloadstring)/i, 'powershell'],
+            // -ExecutionPolicy 之类的正常参数不算；要求编码命令、下载执行或隐藏窗口
+            [/powershell(\.exe)?\b.*(\s-(e|ec|en|enc|enco[a-z]*)\s+[a-z0-9+\/=]{16,}|\biex\b|invoke-expression|downloadstring|downloadfile|\s-w(indowstyle)?\s+h(id(den)?)?\b|\b(irm|iwr|invoke-restmethod|invoke-webrequest)\b.*https?:)/i, 'powershell'],
             [/\bmshta(\.exe)?\s+(https?:|vbscript:|javascript:)/i, 'mshta'],
             [/\b(curl|wget)\b[^|\n]*\|\s*(ba)?sh\b/i, 'pipe-to-shell'],
             [/\bcmd(\.exe)?\s*\/[ck]\s+/i, 'cmd'],
@@ -181,9 +182,8 @@
                 const text = sel ? sel.toString() : '';
                 if (classifyClipboard(text) !== null) {
                     console.warn('[DewSecure] 拦截到原生危险的 copy 事件');
+                    // 用户手动选中复制：只提醒，不阻止（脚本写入由上面的 setData/execCommand/writeText 钩子拦截）
                     showClipboardWarning();
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
                 }
             } catch (_) {}
         }, true);
@@ -191,6 +191,9 @@
         // 4. A4 修复：诱导语检测改为多信号（CAPTCHA 文案 + Win+R + 覆盖层）
         function checkFixInducement() {
             if (!document.body) return;
+            // textContent 不触发布局；没有任何诱导关键词就不做昂贵的 innerText / getComputedStyle 扫描
+            if (!/win(dows)?\s*\+?\s*r|运行对话框|captcha|verify you are human|验证您是人类|人机验证|我不是机器人|i'm not a robot/i
+                .test(document.body.textContent || '')) return;
             const bodyText = document.body.innerText.toLowerCase();
             if (!bodyText) return;
 
@@ -233,10 +236,18 @@
         }
 
         // 🛡️ SAN-3 补丁：加入 MutationObserver 监听动态弹出的钓鱼遮罩层
-        let fixCheckTimeout;
+        // 节流而非防抖：页面持续改动 DOM 也无法让检测永远推迟
+        let fixCheckPending = false;
+        let lastFixCheck = 0;
         function scheduleFixCheck() {
-            if (fixCheckTimeout) clearTimeout(fixCheckTimeout);
-            fixCheckTimeout = setTimeout(checkFixInducement, 1000);
+            if (fixCheckPending) return;
+            fixCheckPending = true;
+            const wait = Math.max(1000, 3000 - (Date.now() - lastFixCheck));
+            setTimeout(() => {
+                fixCheckPending = false;
+                lastFixCheck = Date.now();
+                checkFixInducement();
+            }, wait);
         }
         
         // 初始检查

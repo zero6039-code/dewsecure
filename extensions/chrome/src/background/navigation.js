@@ -7,49 +7,34 @@ import { HARD_SAFE_DOMAINS, isUgcHost } from './aiConfig.js';
 import { extractFeatures } from '../phishScoutFeatures.js';
 import { loadModel, predict } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
+import { getSettings, DEFAULT_SETTINGS } from './settings.js';
 // 🚀 P-3 优化：静态导入，消除每次导航时的动态 import 开销
-import { assess, isSafeHost } from './phishingDetector.js';
+import { assess, isSafeHost, decideNavigation } from './phishingDetector.js';
 import { getDomain } from 'tldts';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const isOwnWarningPage = (u) => typeof u === 'string' && u.startsWith(EXT_ORIGIN) && u.includes('/warning.html');
 
-// 🛡️ AI 高置信误报抑制：仅当 host/path 存在实际风险信号时才允许单凭 AI 拦截
-const IP_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
-function hasRiskyHostSignal(url) {
-    try {
-        const u = new URL(url);
-        const host = u.hostname.toLowerCase();
-        if (IP_RE.test(host)) return true;
-        if (host.includes('xn--')) return true;
-        if (u.username || u.password) return true;
-        if (host.includes('-')) return true;
-        // 仅拦 0/1 仿字母混淆（paypa1 / g00gle / m1crosoft），不误伤 m365 / o365 / h2
-        if (/[a-z][01]+[a-z]/i.test(host)) return true;
-        if (host.split('.').length > 5) return true;
-        return false;
-    } catch { return true; }
-}
-
 // 🚀 P-3 优化：内存缓存，避免每次导航都等待 IPC
 let cachedSettings = {};
 let cachedUser = null;
 
-async function initCache() {
-    // 初始化拉取一次
-    const { dewsecure_settings } = await chrome.storage.local.get('dewsecure_settings');
-    cachedSettings = dewsecure_settings || {};
-
-    // 监听 storage 变化，保持缓存最新
-    chrome.storage.onChanged.addListener((changes, namespace) => {
-        if (namespace === 'local') {
-            if (changes['dewsecure_settings']) {
-                cachedSettings = changes['dewsecure_settings'].newValue || {};
-            }
-        }
-    });
-}
-initCache().catch(console.warn);
+// 监听器必须在任何 await 之前同步注册：否则首次安装时默认设置若在读取期间写入，
+// 缓存会一直为空，phishingEnabled !== true 导致钓鱼导航拦截整段失效
+let settingsChanged = false;
+chrome.storage.onChanged.addListener((changes, namespace) => {
+    if (namespace === 'local' && changes['dewsecure_settings']) {
+        settingsChanged = true;
+        cachedSettings = { ...DEFAULT_SETTINGS, ...changes['dewsecure_settings'].newValue };
+    }
+});
+// 读取结果与默认值合并；导航监听需先等它完成（后台冷启动时的第一次导航）
+const settingsReady = getSettings().then((s) => {
+    if (!settingsChanged) cachedSettings = s;
+}).catch((e) => {
+    console.warn(e);
+    cachedSettings = { ...DEFAULT_SETTINGS };
+});
 
 // 🔒 冷启动 modelReady：供导航监听限时等待，避免 fail-open
 let phishModel = null;
@@ -89,6 +74,7 @@ export function initNavigation() {
         chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
             // 🔒 冷启动：首个导航最多等模型 400ms，超时降级走启发式
             await withTimeout(modelReady, 400);
+            await settingsReady;
 
             if (isOwnWarningPage(details.url) && details.frameId === 0) {
                 try {
@@ -191,30 +177,9 @@ export function initNavigation() {
                     }).catch(() => {});
                 }
 
-                let isPhish = false;
-                let reasons = [...heurReasons];
-
-                // 分级融合策略：让 AI 真正参与决策
-                if (heurScore >= 5) {
-                    // 强启发式信号 (如品牌在子域) 直接拦截
-                    isPhish = true;
-                } else if (aiProb >= 0.97) {
-                    // AI 极高置信度：需有实际风险信号才直接拦截，否则交由内容脚本融合（避免 chat.deepseek.com 类误报）
-                    if (heurScore >= 1 || hasRiskyHostSignal(details.url)) {
-                        isPhish = true;
-                        if (reasons.length === 0) reasons.push('ai-high-confidence');
-                    } else {
-                        reasons.push('ai-soft-pass');
-                    }
-                } else if (aiProb >= 0.85 && heurScore >= 2) {
-                    // AI 高置信 + 中等启发式信号，拦截
-                    isPhish = true;
-                    if (reasons.length === 0) reasons.push('ai-rule-fusion');
-                } else if (aiProb >= 0.60 && heurScore >= 1) {
-                    // 对于软信号，这里可以改为 warn，目前为了不改变原逻辑，仍然保持 isPhish 判定为 false
-                    // 但会记录 debug 日志
-                    reasons.push('soft-warning');
-                }
+                const decision = decideNavigation(details.url, { flag: heurFlag, reasons: heurReasons }, aiProb);
+                const isPhish = decision.block;
+                const reasons = decision.reasons;
 
                 console.debug(`🛡️ [Fusion] ${details.url} | AI: ${aiProb.toFixed(4)} | 规则: ${heurScore} | 拦截: ${isPhish}`);
 

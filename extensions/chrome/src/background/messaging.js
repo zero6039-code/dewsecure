@@ -106,8 +106,17 @@ export function initMessaging() {
             case 'FETCH_IMAGE_FOR_QR':
             (async () => {
                 try {
-                    const res = await fetch(message.url);
+                    // 🔒 仅公网 http(s) 图片、限 2MB、不带凭据，避免页面借后台身份探测内网
+                    const u = new URL(message.url);
+                    const h = u.hostname.replace(/\.+$/, '');
+                    if (!/^https?:$/.test(u.protocol) || !h.includes('.') || h.startsWith('[') ||
+                        /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) ||
+                        /\.(local|internal|home\.arpa|localhost)$/.test(h)) throw new Error('blocked url');
+                    const res = await fetch(u.href, { credentials: 'omit', redirect: 'error' });
+                    if (!/^image\//.test(res.headers.get('content-type') || '') ||
+                        Number(res.headers.get('content-length') || 0) > 2e6) throw new Error('not a small image');
                     const blob = await res.blob();
+                    if (blob.size > 2e6) throw new Error('image too large');
                     const buffer = await blob.arrayBuffer();
                     
                     // 🛡️ 核心修复：Service Worker 中无 FileReader，使用 btoa 手动编码
@@ -178,6 +187,10 @@ export function initMessaging() {
                         try { tabHost = new URL(tab.url).hostname.toLowerCase(); } catch {}
                         const f = sanitizeFacts(message.facts, tabHost);
                         if (!f) return sendResponse({ warn: false });
+                        const { dewsecure_settings: st = {} } = await chrome.storage.local.get('dewsecure_settings');
+                        const allowed = [...(st.whitelist || []), ...(st.tempWhitelist || [])]
+                            .some((d) => tabHost === d || tabHost.endsWith('.' + d));
+                        if (st.phishingEnabled === false || allowed) return sendResponse({ warn: false });
                         const key = 'pu_' + tab.id;
                         const prior = (await chrome.storage.session.get(key))[key];
                         const { fuse } = await import('./phishFusion.js');

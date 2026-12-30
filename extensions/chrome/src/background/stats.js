@@ -114,8 +114,8 @@ export function initStatsListener() {
 
     // 4. 游标与节流持久化，按规则过滤
     if (chrome.declarativeNetRequest?.getMatchedRules) {
-        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_'];
-        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware']);
+        const BLOCK_RULESET_PREFIXES = ['ads_', 'trackers_', 'regional__'];
+        const BLOCK_RULESETS_EXACT = new Set(['anti_affiliate', 'annoyances', 'malware', 'regional']);
         const isBlockRule = ({ rulesetId, ruleId }) =>
             BLOCK_RULESET_PREFIXES.some(p => (rulesetId || '').startsWith(p)) ||
             BLOCK_RULESETS_EXACT.has(rulesetId) ||
@@ -149,43 +149,38 @@ export function initStatsListener() {
                     await ensureLoaded();
                     const todayStr = new Date().toDateString();
 
-                    // O(1) 去重：本轮已见 URL 缓存（替换原 O(n²) 的 memoryLogs.some）
-                    const recentUrls = new Set();
-                    for (const l of memoryLogs) {
-                        if (l.ts >= statCursor) recentUrls.add(l.url);
-                    }
-                    const newRulesMatched = matched.rulesMatchedInfo.filter(info => {
-                        if (!isBlockRule(info.rule || {})) return false;
-                        const url = info.request?.url;
-                        if (!url || url.includes('dewsecure.com')) return false;
-                        if (recentUrls.has(url)) return false;
-                        recentUrls.add(url);
-                        return true;
-                    });
+                    // getMatchedRules 只返回 rule / tabId / timeStamp，没有请求 URL；
+                    // 因此按命中次数计数，域名记为发生拦截的页面
+                    const newRulesMatched = matched.rulesMatchedInfo.filter(info => isBlockRule(info.rule || {}));
 
                     if (newRulesMatched.length > 0) {
+                        const hosts = new Map();
+                        for (const tabId of new Set(newRulesMatched.map(i => i.tabId))) {
+                            try {
+                                const tab = tabId >= 0 ? await chrome.tabs.get(tabId) : null;
+                                if (tab?.url?.startsWith('http')) hosts.set(tabId, new URL(tab.url).hostname);
+                            } catch (_) {}
+                        }
+                        if (memoryStats.date !== todayStr) {
+                            memoryStats.todayBlocked = 0;
+                            memoryStats.date = todayStr;
+                        }
                         memoryStats.totalBlocked += newRulesMatched.length;
                         memoryStats.todayBlocked += newRulesMatched.length;
 
-                        newRulesMatched.forEach(info => {
-                            const url = info.request.url;
-                            let domain = '未知';
-                            try { domain = new URL(url).hostname; } catch (e) {}
-                            if (domain !== '未知') {
-                                domainStats[domain] = (domainStats[domain] || 0) + 1;
-                            }
-                            memoryLogs.push({ domain, url, type: 'dnr-intercept', date: todayStr, ts: Date.now() });
-                        });
+                        const details = newRulesMatched.map(info => ({
+                            domain: hosts.get(info.tabId) || '未知',
+                            url: '',
+                            type: 'other'
+                        }));
+                        for (const { domain } of details) {
+                            if (domain !== '未知') domainStats[domain] = (domainStats[domain] || 0) + 1;
+                            memoryLogs.push({ domain, url: '', type: 'dnr-intercept', date: todayStr, ts: Date.now() });
+                        }
 
                         if (memoryLogs.length > 5000) memoryLogs.splice(0, memoryLogs.length - 5000);
                         await scheduleSave();
                         scheduleLogSave();
-
-                        const details = newRulesMatched.map(info => ({
-                            domain: (() => { try { return new URL(info.request.url).hostname; } catch { return '未知'; } })(),
-                            url: info.request.url,
-                            type: info.request.type || 'other'
-                        }));
                         await addSavings(newRulesMatched.length, details).catch(e => console.warn('Savings error:', e));
                     }
                 }

@@ -148,5 +148,7 @@
   "support_contact": "Contact:",
   "btn_cancel": "Cancel",
   "nav_protect": "Protect",
-  "btnsupport": "Buy me a coffee"
+  "btnsupport": "Buy me a coffee",
+  "reason_free_host": "Password or payment form on a free hosting platform",
+  "warn_reason_brand_lookalike": "Lookalike brand name in address ({arg})"
 }

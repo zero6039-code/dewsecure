@@ -3,6 +3,10 @@ export function initDomNavigationHook(ctx) {
     const _anchorClick = HTMLAnchorElement.prototype.click;
     const _formSubmit = HTMLFormElement.prototype.submit;
 
+    // 非 http(s) 协议（blob:/data:/mailto:/tel:）不是弹窗广告。
+    // 不能信任 download 属性：浏览器对跨域链接会忽略它，广告脚本可借此绕过
+    const isNavigational = (a) => /^https?:/i.test(a.href);
+
     // 3. A 标签点击
     try {
         const hookedClick = function() {
@@ -12,7 +16,7 @@ export function initDomNavigationHook(ctx) {
                     console.warn('[DewSecure] 拦截 Skidrow 脚本强制点击跳转:', this.href);
                     return;
                 }
-                if (this.target && this.target !== '_self' && this.href && !this.href.startsWith(location.origin)) {
+                if (this.target && this.target !== '_self' && this.href && isNavigational(this) && !this.href.startsWith(location.origin)) {
                     if (window.event && window.event.isTrusted) {
                         // 真实点击放行
                     } else {
@@ -55,7 +59,7 @@ export function initDomNavigationHook(ctx) {
         if (e.isTrusted === false) {
             let t = e.target;
             while (t && t.tagName !== 'A') t = t.parentElement;
-            if (t && t.href && !t.href.startsWith(location.origin)) {
+            if (t && t.href && isNavigational(t) && !t.href.startsWith(location.origin)) {
                 console.warn('[DewSecure] 拦截非信任点击 (隐形锁点):', t.href);
                 e.preventDefault(); e.stopImmediatePropagation();
                 return;

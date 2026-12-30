@@ -279,8 +279,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     try { JSON.parse(detail); } catch (e) { try { console.warn('[DS-YT] diag parse fail', e); } catch (_) {} return; }
     try { chrome.runtime.sendMessage({ type: 'YT_DIAG_WRITE', kind, detail }).catch(() => {}); } catch (_) {}
   };
-  window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='main') write('main', e.data.data); });
-  window.addEventListener('message', (e) => { if (e.data && e.data.__dsyt==='skip') write('skip', e.data.data); });
+  // 🔒 只接受 YouTube 顶层页面自己发的、限长的诊断数据，防止任意网页写满扩展存储
+  if (window.top !== window || !/(^|\.)youtube\.com$/.test(location.hostname)) return;
+  let last = 0;
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || e.origin !== location.origin) return;
+    const { __dsyt: kind, data } = e.data || {};
+    if ((kind !== 'main' && kind !== 'skip') || typeof data !== 'string' || data.length > 4096) return;
+    if (Date.now() - last < 2000) return;
+    last = Date.now();
+    write(kind, data);
+  });
 })();
 
 // === YouTube Adblock 开关状态同步到页面世界 ===

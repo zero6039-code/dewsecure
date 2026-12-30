@@ -15,8 +15,11 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    outputs:
+      count: ${{ steps.reports.outputs.count }}
     steps:
       - name: Fetch new reports
+        id: reports
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -27,27 +30,32 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "User-Agent: dewsecure-action" > reports.json
           echo "Fetched $(jq length reports.json) reports"
-      - uses: actions/upload-artifact@v4   # 建议后续固定到 commit SHA
+          echo "count=$(jq length reports.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: reports, path: reports.json, retention-days: 1 }
 
   verify:
     needs: fetch
+    if: needs.fetch.outputs.count != '0'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: reports }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '20' }
       - name: Install Playwright
         run: |
-          npm init -y >/dev/null 2>&1 || true
-          npm i playwright --no-save
+          # 按根目录 package-lock.json 安装。临时 `npm i playwright` 会与 @playwright/test 锁定的版本错开，
+          # 下载的浏览器和脚本实际加载的版本不一致
+          npm ci --ignore-scripts
           npx playwright install chromium --with-deps
+          # ubuntu 24.04 默认限制非特权用户命名空间，Chromium 沙箱需要它
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Deterministic Verification
         run: node .github/scripts/verify.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: verify_result, path: verify_result.json, retention-days: 1 }
 
   triage:
@@ -58,12 +66,12 @@ jobs:
       NVIDIA_API_KEY_1: ${{ secrets.NVIDIA_API_KEY_1 }}
       NVIDIA_API_KEY_2: ${{ secrets.NVIDIA_API_KEY_2 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: verify_result }
       - name: Dynamic Model Selection via /v1/models & Dual-Key Retry
         run: node .github/scripts/triage.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: { name: triage_result, path: triage_result.json, if-no-files-found: ignore, retention-days: 1 }
 
@@ -71,9 +79,9 @@ jobs:
     needs: [verify, triage]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: verify_result }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: triage_result, if-no-files-found: ignore }
       - name: Write back to Supabase
         env:

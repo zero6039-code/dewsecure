@@ -13,9 +13,11 @@ const strip = (id, priority, removeParams, extra = {}) => ({
 });
 
 export function trackingRules() {
+  // 优先级必须是 1：DNR 里高优先级的 redirect 会压过静态拦截规则 (priority 1)，
+  // 同优先级时 block 优先于 redirect。两条规则用 excludedRequestDomains 错开。
   return [
-    strip(10002, 100, GENERIC_PARAMS, { resourceTypes: ['main_frame', 'sub_frame'] }),
-    strip(10005, 101, [...new Set([...GENERIC_PARAMS, ...TRACKING_KEYS])], {
+    strip(10002, 1, GENERIC_PARAMS, { resourceTypes: ['main_frame', 'sub_frame'], excludedRequestDomains: TARGET_DOMAINS }),
+    strip(10005, 1, [...new Set([...GENERIC_PARAMS, ...TRACKING_KEYS])], {
       requestDomains: TARGET_DOMAINS,
       resourceTypes: ['main_frame', 'sub_frame', 'xmlhttprequest']
     })

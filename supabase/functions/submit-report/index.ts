@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0'
 import { validateReport } from './validate.ts'
 
 const corsHeaders = {
@@ -6,17 +6,41 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+async function readLimited(req: Request, limit: number): Promise<string | null> {
+  const reader = req.body?.getReader()
+  if (!reader) return ''
+  const decoder = new TextDecoder()
+  let size = 0, text = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > limit) { await reader.cancel(); return null }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
+// IPv4 取 /24，IPv6 取前三组（/48）
+function networkOf(ip: string): string {
+  if (!ip.includes(':')) return ip.split('.').slice(0, 3).join('.')
+  const [head, tail] = ip.split('::')
+  const h = head ? head.split(':') : []
+  const t = tail ? tail.split(':') : []
+  const all = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
+  return all.slice(0, 3).map(g => parseInt(g, 16).toString(16)).join(':')
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
-    // 1. 16KB 限制
-    const contentLength = req.headers.get('content-length')
-    if (contentLength && parseInt(contentLength, 10) > 16 * 1024) {
+    // 1. 16KB 限制：按实际读到的字节数判断，不能只信 content-length
+    const raw = await readLimited(req, 16 * 1024)
+    if (raw === null) {
       return new Response(JSON.stringify({ error: 'Payload too large' }), { status: 413, headers: corsHeaders })
     }
-
-    const body = await req.json()
+    let body
+    try { body = JSON.parse(raw) } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: corsHeaders }) }
 
     // 2. 严格校验
     const validation = validateReport(body)
@@ -30,8 +54,13 @@ Deno.serve(async (req) => {
     const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
     const day = new Date().toISOString().slice(0, 10)
     const hmacKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-    const sig = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(ip + '|' + day))
-    const ip_hash = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
+    const hmac = async (value: string) => {
+      const sig = await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(value))
+      return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
+    }
+    const ip_hash = await hmac(ip + '|' + day)
+    // 误报闸门用：只取网络段，按月轮换
+    const network_hash = ip === 'unknown' ? null : await hmac(networkOf(ip) + '|' + day.slice(0, 7))
 
     // 4. 数据库连接 (Service Role 绕过 RLS)
     const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
@@ -51,7 +80,7 @@ Deno.serve(async (req) => {
 
     // 6. 入库
     const { error: dbError } = await supabase.from('feedback_reports').insert({
-      anonymous_id, domain, type, report_shape, client_ip_hash: ip_hash
+      anonymous_id, domain, type, report_shape, client_ip_hash: ip_hash, network_hash
     })
     if (dbError) {
       if (dbError.code === '23505') {
@@ -79,6 +108,8 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    // 内部错误细节只写日志，不返回给调用方
+    console.error(error)
+    return new Response(JSON.stringify({ error: 'internal_error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

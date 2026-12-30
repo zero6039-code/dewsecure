@@ -1,0 +1,9 @@
+# 一行一个网址。换成你和用户常上的网站，越贴近真实越有意义
+https://www.thestar.com.my/
+https://www.sinchew.com.my/
+https://www.speedtest.net/
+https://www.sina.com.cn/
+https://www.ifeng.com/
+https://www.theguardian.com/
+https://www.forbes.com/
+https://stackoverflow.com/questions

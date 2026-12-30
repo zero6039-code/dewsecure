@@ -20,5 +20,8 @@ export const BRAND_DOMAINS = {
     'tencent': ['tencent.com', 'tencentcloud.com'],
     'taobao': ['taobao.com', 'tmall.com'],
     'unionpay': ['unionpay.com', 'unionpayintl.com'],
-    'deepseek': ['deepseek.com']
+    'deepseek': ['deepseek.com'],
+    'coinbase': ['coinbase.com'],
+    'metamask': ['metamask.io'],
+    'docusign': ['docusign.com', 'docusign.net']
 };

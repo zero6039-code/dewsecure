@@ -1,0 +1,6 @@
+https://www.maybank2u.com.my/home/m2u/common/login.do
+https://accounts.google.com/signin
+https://login.microsoftonline.com/
+https://stackoverflow.com/users/login
+https://github.com/login
+https://www.paypal.com/signin

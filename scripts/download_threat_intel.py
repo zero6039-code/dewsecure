@@ -56,6 +56,9 @@ for item in items:
     except:
         pass
 
+from protected import drop_protected
+domains = drop_protected(domains)
+
 print(f"✅ 共提取 {len(domains)} 个活跃恶意域名")
 
 # 生成 DNR 规则格式（限制最多 5000 条，满足 Chrome 动态规则上限）

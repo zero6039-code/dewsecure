@@ -47,7 +47,9 @@ async function hostIsPublic(host) {
 const reports = JSON.parse(fs.readFileSync('reports.json', 'utf8'));
 const browser = await chromium.launch({
   headless: true,
-  args: ['--disable-blink-features=AutomationControlled', '--no-sandbox'],
+  // 访问的是用户上报的不可信网站：保留 Chromium 沙箱（Playwright 默认会关掉它）
+  chromiumSandbox: true,
+  args: ['--disable-blink-features=AutomationControlled'],
 });
 const out = [];
 
