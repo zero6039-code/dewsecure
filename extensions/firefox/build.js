@@ -206,7 +206,10 @@ function copyStatic() {
     console.log('Firefox 扩展构建完成!');
 }
 
-build().catch(console.error);
+build().catch((e) => {
+    console.error(e);
+    process.exit(1); // 构建失败必须让 CI 停下来，避免打包出残缺版本
+});
 
 // 复制 zxing wasm
 const wasmSrc = path.join('..', 'chrome', 'node_modules', 'zxing-wasm', 'dist', 'reader', 'zxing_reader.wasm');
