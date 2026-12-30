@@ -1,4 +1,5 @@
 import esbuild from 'esbuild';
+import { mergeDomainRules } from '../../scripts/merge-dnr.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -27,6 +28,24 @@ const buildOptions = {
     logLevel: 'info',
 };
 
+// 合并域名规则（规则集 id 与文件名不变）
+function compactRules() {
+    const dir = path.join('dist', 'rules');
+    let before = 0, after = 0;
+    for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith('.json')) continue;
+        const full = path.join(dir, file);
+        const rules = JSON.parse(fs.readFileSync(full, 'utf8'));
+        if (!Array.isArray(rules)) continue; // cosmetic.json 不是 DNR 规则
+        const merged = mergeDomainRules(rules);
+        before += rules.length;
+        after += merged.length;
+        fs.writeFileSync(full, JSON.stringify(merged));
+    }
+    if (after > 30000) throw new Error(`静态规则 ${after} 条，超过保证额度 30,000`);
+    console.log(`✅ 静态规则合并: ${before} → ${after} 条`);
+}
+
 async function build() {
     // 根治增量残留：每次构建前全量清空 dist，防止旧文件被打包
     if (fs.existsSync('dist')) {
@@ -40,6 +59,7 @@ async function build() {
         await ctx.rebuild();
         await ctx.dispose();
         copyStatic();
+        compactRules();
     }
 }
 

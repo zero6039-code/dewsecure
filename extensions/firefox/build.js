@@ -1,3 +1,4 @@
+import { mergeDomainRules } from '../../scripts/merge-dnr.mjs';
 import esbuild from 'esbuild';
 import fs from 'fs';
 import path from 'path';
@@ -91,28 +92,6 @@ function generateFirefoxManifest() {
 // 按文件切成很多小块时只有前 20 块能启用，大部分规则实际不生效。
 // 这里把条件相同的 "||域名^" 规则合并为 requestDomains 分组（匹配语义一致），再按类别打包。
 const MAX_BYTES = 3_500_000;
-
-function mergeDomainRules(rules) {
-    const groups = new Map();
-    const rest = [];
-    for (const rule of rules) {
-        const { urlFilter, requestDomains, ...other } = rule.condition || {};
-        const match = /^\|\|([a-z0-9-]+(?:\.[a-z0-9-]+)+)\^$/.exec(urlFilter || '');
-        const domains = match && !requestDomains ? [match[1]] : (urlFilter ? null : requestDomains);
-        if (!domains) { rest.push(rule); continue; }
-        const key = JSON.stringify([rule.priority, rule.action, other]);
-        if (!groups.has(key)) groups.set(key, { priority: rule.priority, action: rule.action, condition: other, domains: new Set() });
-        domains.forEach((d) => groups.get(key).domains.add(d));
-    }
-    const merged = [];
-    for (const g of groups.values()) {
-        const all = [...g.domains].sort();
-        for (let i = 0; i < all.length; i += 20000) {
-            merged.push({ priority: g.priority, action: g.action, condition: { ...g.condition, requestDomains: all.slice(i, i + 20000) } });
-        }
-    }
-    return [...merged, ...rest];
-}
 
 function splitRulesets() {
     console.log('✂️ 正在合并打包 Firefox 规则集...');
