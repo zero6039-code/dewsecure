@@ -15,8 +15,11 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    outputs:
+      count: ${{ steps.reports.outputs.count }}
     steps:
       - name: Fetch new reports
+        id: reports
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -27,11 +30,13 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "User-Agent: dewsecure-action" > reports.json
           echo "Fetched $(jq length reports.json) reports"
+          echo "count=$(jq length reports.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: reports, path: reports.json, retention-days: 1 }
 
   verify:
     needs: fetch
+    if: needs.fetch.outputs.count != '0'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -42,8 +47,9 @@ jobs:
         with: { node-version: '20' }
       - name: Install Playwright
         run: |
-          npm init -y >/dev/null 2>&1 || true
-          npm i playwright@1.66.1 --no-save
+          # 按根目录 package-lock.json 安装。临时 `npm i playwright` 会与 @playwright/test 锁定的版本错开，
+          # 下载的浏览器和脚本实际加载的版本不一致
+          npm ci --ignore-scripts
           npx playwright install chromium --with-deps
           # ubuntu 24.04 默认限制非特权用户命名空间，Chromium 沙箱需要它
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
