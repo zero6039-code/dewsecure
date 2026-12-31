@@ -40,4 +40,7 @@ test('a stale cached model never shadows a newer bundled one', async () => {
   const newer = { trainedAt: '104.20270105.0000' };
   assert.equal(pick(newer, bundled), newer);
   assert.equal(pick(undefined, bundled), bundled);
+  const fixed = { ...bundled, canonicalUrl: true };
+  assert.equal(pick(newer, fixed), fixed); // 旧流水线模型日期更新也不能盖住
+  assert.equal(pick({ ...newer, canonicalUrl: true }, fixed).trainedAt, newer.trainedAt);
 });
