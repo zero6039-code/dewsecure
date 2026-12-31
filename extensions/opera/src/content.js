@@ -8,8 +8,11 @@ import { autoRejectCookies } from './content/autoConsent.js';
 import { initOverlayCleaner } from './content/overlayCleaner.js';
 import { initUnwrapLinks } from './content/unwrapLinks.js';
 import { initProcedural } from './content/proceduralCosmetic.js';
+import { initDeviceCodeWarning } from './content/deviceCode.js';
 (function () {
     'use strict';
+
+    initDeviceCodeWarning();
 
     const hostname = window.location.hostname;
     const inList = (h, list) => list.some(d => h === d || h.endsWith('.' + d));

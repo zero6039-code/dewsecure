@@ -31,7 +31,7 @@ export function parseRule(line) {
 
   const condition = {};
   const types = [], notTypes = [], include = [], exclude = [];
-  let important = false, popup = false, documentWide = false;
+  let important = false, popup = false, documentWide = false, redirect = null;
   for (let opt of options ? options.split(',') : []) {
     const [rawName, value] = opt.trim().split('=');
     const negated = rawName.startsWith('~');
@@ -41,6 +41,7 @@ export function parseRule(line) {
     if (TYPES[bare]) (name.startsWith('~') ? notTypes : types).push(TYPES[bare]);
     else if (bare === 'third-party') condition.domainType = name.startsWith('~') ? 'firstParty' : 'thirdParty';
     else if (name === 'important') important = true;
+    else if (name === 'redirect' && value && !allow) redirect = value;
     else if (name === 'match-case') condition.isUrlFilterCaseSensitive = true;
     else if (name === 'popup') popup = true;
     else if (name === 'all' && !allow) documentWide = true;
@@ -66,7 +67,7 @@ export function parseRule(line) {
 
   if (pattern === '*') pattern = '';
   const domain = /^\|\|([a-z0-9.-]+)\^$/.exec(pattern)?.[1];
-  if (domain && HOST.test(domain)) return { allow, important, domain, condition };
+  if (domain && HOST.test(domain)) return { allow, important, domain, condition, redirect };
   if (!pattern) {
     // 空模式只有在限定了来源网站和资源类型时才安全
     if (!include.length || !types.length) return null;
@@ -75,10 +76,12 @@ export function parseRule(line) {
     if (pattern.replace(/[*^|]/g, '').length < 4 && !include.length) return null;
     condition.urlFilter = pattern;
   }
-  return { allow, important, domain: null, condition };
+  return { allow, important, domain: null, condition, redirect };
 }
 
-export function compile(texts, { protectedDomains = new Set(), alreadyBlocked = new Set(), domainsOnly = false } = {}) {
+// mode: 'all' 全部网络规则；'domains' 只要域名规则和例外；'redirects' 只要 $redirect 替身规则
+export function compile(texts, { protectedDomains = new Set(), alreadyBlocked = new Set(), domainsOnly = false, mode, redirectFiles } = {}) {
+  mode ||= domainsOnly ? 'domains' : 'all';
   const lines = texts.join('\n').split(/\r?\n/).map((l) => l.trim());
   const disabled = new Set();
   for (const l of lines) {
@@ -92,26 +95,69 @@ export function compile(texts, { protectedDomains = new Set(), alreadyBlocked = 
   for (const line of lines) {
     if (disabled.has(line) || /[$,]badfilter(,|$)/.test(line)) continue;
     const r = parseRule(line);
-    if (!r || (domainsOnly && !r.allow && !r.domain)) { skipped++; continue; }
+    if (!r || (mode === 'domains' && !r.allow && !r.domain)) { skipped++; continue; }
+    if (mode === 'redirects' ? !r.redirect : r.redirect) { skipped++; continue; }
+    const file = r.redirect && redirectFiles?.get(r.redirect);
+    if (r.redirect && !file) { skipped++; continue; }
     if (!r.allow && r.domain) {
       if (!r.condition.initiatorDomains && protectedDomains.has(r.domain)) { skipped++; continue; }
-      if (covered(r.domain)) continue;
+      if (!file && covered(r.domain)) continue; // 替身规则即使域名已被拦截也要保留
     }
-    const priority = (r.allow ? 2 : 1) + (r.important ? 100 : 0);
-    const type = r.allow ? 'allow' : 'block';
+    // DNR 同优先级时 allow > block > redirect，所以替身要比普通拦截高一级、且不超过例外规则
+    const priority = (r.allow || file ? 2 : 1) + (r.important ? 100 : 0);
+    const type = r.allow ? 'allow' : file ? 'redirect' : 'block';
     if (r.domain) {
-      const key = JSON.stringify([priority, type, r.condition]);
-      if (!groups.has(key)) groups.set(key, { priority, type, condition: r.condition, domains: new Set() });
+      const key = JSON.stringify([priority, type, file, r.condition]);
+      if (!groups.has(key)) groups.set(key, { priority, type, file, condition: r.condition, domains: new Set() });
       groups.get(key).domains.add(r.domain);
     } else {
-      singles.set(JSON.stringify([priority, type, r.condition]), { priority, type, condition: r.condition });
+      singles.set(JSON.stringify([priority, type, file, r.condition]), { priority, type, file, condition: r.condition });
     }
   }
   const rules = [];
-  const push = (priority, type, condition) => rules.push({ id: rules.length + 1, priority, action: { type }, condition });
-  for (const g of groups.values()) push(g.priority, g.type, { ...g.condition, requestDomains: [...g.domains].sort() });
-  for (const s of singles.values()) push(s.priority, s.type, s.condition);
+  const push = (priority, type, file, condition) => rules.push({
+    id: rules.length + 1, priority,
+    action: file ? { type, redirect: { extensionPath: '/redirects/' + file } } : { type },
+    condition,
+  });
+  for (const g of groups.values()) push(g.priority, g.type, g.file, { ...g.condition, requestDomains: [...g.domains].sort() });
+  for (const s of singles.values()) push(s.priority, s.type, s.file, s.condition);
   return { rules, skipped };
+}
+
+// 替身名（含别名）→ 文件名；数据来自打包用的同一个 @adguard/scriptlets 版本
+export function readRedirectFiles() {
+  const base = path.join(ROOT, 'extensions', 'chrome', 'node_modules', '@adguard', 'scriptlets', 'dist');
+  const files = fs.readdirSync(path.join(base, 'redirect-files'));
+  const map = new Map();
+  for (const { title, aliases = [] } of JSON.parse(fs.readFileSync(path.join(base, 'redirects.json'), 'utf8'))) {
+    const file = files.find((f) => f === title) || files.find((f) => f.replace(/\.[a-z0-9]+$/, '') === title);
+    if (!file || file === 'click2load.html') continue; // click2load 需要与后台通信，这里没有实现
+    for (const name of [title, ...aliases]) map.set(name, file);
+  }
+  return map;
+}
+
+// Base 列表的路径级拦截规则。静态额度有限：条件相同的合并来源站点，全站生效的优先
+export function compilePaths(texts, { alreadyBlocked = new Set(), budget = 3500 } = {}) {
+  const { rules } = compile(texts, { mode: 'all' });
+  const merged = new Map();
+  for (const r of rules) {
+    const { urlFilter, initiatorDomains, ...rest } = r.condition;
+    if (r.action.type !== 'block' || !urlFilter) continue;
+    const host = /^\|\|([a-z0-9.-]+)/.exec(urlFilter)?.[1];
+    if (host && host.split('.').some((_, i, a) => i < a.length - 1 && alreadyBlocked.has(a.slice(i).join('.')))) continue;
+    const key = JSON.stringify([r.priority, urlFilter, rest]);
+    const prev = merged.get(key);
+    if (!prev) merged.set(key, { priority: r.priority, action: r.action, condition: { urlFilter, ...rest }, initiators: initiatorDomains ? new Set(initiatorDomains) : null });
+    else if (!initiatorDomains) prev.initiators = null;
+    else if (prev.initiators) initiatorDomains.forEach((d) => prev.initiators.add(d));
+  }
+  const rank = (r) => (r.initiators ? 2 : r.condition.urlFilter.startsWith('||') ? 0 : 1);
+  return [...merged.values()].sort((a, b) => rank(a) - rank(b)).slice(0, budget).map(({ initiators, ...r }, i) => ({
+    id: i + 1, ...r,
+    condition: initiators ? { ...r.condition, initiatorDomains: [...initiators].sort() } : r.condition,
+  }));
 }
 
 function readProtected() {
@@ -155,6 +201,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (rules.length > 15000) throw new Error(`${o.out}: 规则数 ${rules.length} 超过预算`);
     return { ...o, rules, skipped };
   });
+  const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+  const redirects = compile(['2.txt', '3.txt', '224.txt'].map(read), { protectedDomains, mode: 'redirects', redirectFiles: readRedirectFiles() });
+  const paths = compilePaths([read('2.txt')], { alreadyBlocked: readAlreadyBlocked(/^(ads-[1-4][ab]?|ads-extra|trackers-.*)\.json$/) });
+  if (redirects.rules.length < 100 || paths.length < 500) throw new Error('替身或路径规则过少，拒绝写入');
+  results.push({ out: 'redirects.json', ...redirects }, { out: 'paths.json', rules: paths, skipped: 0 });
   for (const { out, rules, skipped } of results) {
     for (const b of ['chrome', 'firefox', 'opera']) {
       fs.writeFileSync(path.join(ROOT, 'extensions', b, 'rules', out), JSON.stringify(rules));

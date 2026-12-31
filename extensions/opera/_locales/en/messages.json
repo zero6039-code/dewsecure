@@ -40,5 +40,6 @@
   },
   "msg_duplicate": {
     "message": "You have already reported this site today."
-  }
+  },
+  "deviceCodeWarning": { "message": "Did someone else give you this code? If so, stop: entering it signs THEIR device into YOUR account. Only continue if you started this sign-in yourself." }
 }

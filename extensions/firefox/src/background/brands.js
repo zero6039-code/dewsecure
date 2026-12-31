@@ -23,5 +23,16 @@ export const BRAND_DOMAINS = {
     'deepseek': ['deepseek.com'],
     'coinbase': ['coinbase.com'],
     'metamask': ['metamask.io'],
-    'docusign': ['docusign.com', 'docusign.net']
+    'docusign': ['docusign.com', 'docusign.net'],
+    // 马来西亚银行与政务（只收不易与普通词混淆的品牌名）
+    'rhb': ['rhbgroup.com', 'rhb.com.my'],
+    'hongleong': ['hlb.com.my', 'hongleongconnect.my', 'hongleong.com.my'],
+    'ambank': ['ambank.com.my', 'amonline.com.my'],
+    'bankislam': ['bankislam.com.my', 'bankislam.biz'],
+    'bankrakyat': ['bankrakyat.com.my'],
+    'mybsn': ['mybsn.com.my', 'bsn.com.my'],
+    'kwsp': ['kwsp.gov.my'],
+    'lhdn': ['hasil.gov.my', 'lhdn.gov.my'],
+    'poslaju': ['pos.com.my', 'poslaju.com.my'],
+    'touchngo': ['touchngo.com.my', 'tngdigital.com.my']
 };

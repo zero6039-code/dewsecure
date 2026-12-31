@@ -139,8 +139,12 @@ export function assess(url) {
  * URL 阶段最终决策。AI 分数单独不能拦截，必须叠加 URL 结构上的硬信号；
  * 其余情况写入 session 缓存，由 PAGE_FACTS 结合页面证据决定。
  */
-export function decideNavigation(url, finding, aiProb) {
+export function decideNavigation(url, finding, aiProb, calibrated = false) {
     if (finding.flag) return { block: true, reasons: [...finding.reasons] };
+    // 以下两条只对做过 URL 归一化训练的模型生效（阈值按该模型在留出样本上量出，见 docs/OPTIMIZATION_AUDIT.md）
+    if (calibrated && (aiProb >= 0.99 || (finding.score >= 2 && aiProb >= 0.5))) {
+        return { block: true, reasons: finding.reasons.length ? [...finding.reasons] : ['ai-high-confidence'] };
+    }
     const u = new URL(url);
     const host = u.hostname.toLowerCase();
     const suffix = parse(host, { allowPrivateDomains: true }).publicSuffix || '';

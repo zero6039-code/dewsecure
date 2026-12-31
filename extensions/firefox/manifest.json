@@ -140,6 +140,16 @@
         "path": "rules/trackers-extra.json"
       },
       {
+        "id": "redirects",
+        "enabled": true,
+        "path": "rules/redirects.json"
+      },
+      {
+        "id": "paths",
+        "enabled": true,
+        "path": "rules/paths.json"
+      },
+      {
         "id": "anti_affiliate",
         "enabled": true,
         "path": "rules/anti-affiliate.json"
@@ -175,6 +185,14 @@
       "resources": [
         "warning.html",
         "models/baseline_tree.json"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    },
+    {
+      "resources": [
+        "redirects/*"
       ],
       "matches": [
         "<all_urls>"

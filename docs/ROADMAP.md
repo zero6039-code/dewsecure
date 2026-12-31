@@ -2,15 +2,14 @@
 
 本文件用于在新的会话里接着优化。开工前先读“现状”和“约束”。
 
-## 现状（2026-12-30）
+## 现状（2026-12-31）
 
-- 仓库 https://github.com/zero6039-code/dewsecure ，本轮改动基于 `78cd949`，以 patch 形式交付。先确认已应用。
-- 静态规则构建时合并域名：Chrome/Opera 约 24.7k 条，Firefox 5 个规则集约 24.7k 条，都在 30,000 条以内。
-- AdGuard 域名规则覆盖率：Base 98.7%、Tracking 100%、中文 99.8%。这是规则比对，不是线上拦截测试。
-- 45+ 单元测试：`cd extensions/chrome && node --test tests/*.test.mjs`
-- 对比测试：`tools/bench/`，还没有和真实的 AdGuard 跑过。
-- 钓鱼短板：为降低误报，URL 阶段拦截率下降（OpenPhish 300 条：19.7% → 4.0%；误报从 30 个挑选网址中 11 个降到 0 个）。
-- 现有模型偏弱：跨来源 AUC 0.433（对良性深层链接），不能单独用于判定。
+详见 [OPTIMIZATION_AUDIT.md](OPTIMIZATION_AUDIT.md)。
+
+- 静态规则合并后 29,062 条（额度 30,000）。
+- 已实现：scriptlet、`$redirect`、路径规则（3500 条）、`$removeparam`、ClickFix 分级、设备码提示、URL 模型重训。下表这些项目剩下的是真实网站验证。
+- 单元测试 63 个；Chromium 端到端 18 项。Firefox 未在浏览器里验证。
+- 和真实的 AdGuard 还没有对比过。
 
 ## 约束
 
