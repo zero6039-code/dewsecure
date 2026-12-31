@@ -1,6 +1,7 @@
 """数据准备：构建三分类（Ad / Tracker / Normal）数据集 + 融合用户真实反馈。"""
 
 import os
+import random
 import requests
 import pandas as pd
 from tqdm import tqdm
@@ -386,14 +387,16 @@ def build_dataset():
         legit -= overlap
 
     n = min(len(ad_domains), len(legit))
-    ad_list = list(ad_domains)[:n]
-    legit_list = list(legit)[:n]
+    # 固定抽样：set 的遍历顺序每次运行都不同，会让训练集和测试集跟着变
+    rng = random.Random(42)
+    ad_list = rng.sample(sorted(ad_domains), n)
+    legit_list = rng.sample(sorted(legit), n)
 
     # 🛡️ S-09 终极修复：强制把金标域名追加进 rows，防止被列表截断砍掉
     hard_rows = []
-    for d in HARD_SAFE:
+    for d in sorted(HARD_SAFE):
         hard_rows.append({"domain": d, "label": 0})
-    for d in HARD_BLOCK:
+    for d in sorted(HARD_BLOCK):
         hard_rows.append({"domain": d, "label": 2}) # 🛡️ 强制黑名单为 Tracker(2)
 
     # 🔧 P1-A: 混合标签来源（Disconnect 主判据 + 关键词兜底）
