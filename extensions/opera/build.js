@@ -62,6 +62,11 @@ async function build() {
 async function buildExtras() {
     const chromeDir = path.join('..', 'chrome');
     fs.cpSync(path.join(chromeDir, 'models'), 'dist/models', { recursive: true });
+    await esbuild.build({
+        entryPoints: ['src/cosmetic/extended.js'], outfile: 'dist/src/cosmetic/extended.js',
+        bundle: true, format: 'iife', target: 'chrome100', minify: true, allowOverwrite: true,
+        nodePaths: [path.join(chromeDir, 'node_modules')],
+    });
     fs.cpSync(path.join(chromeDir, 'node_modules', '@adguard', 'scriptlets', 'dist', 'redirect-files'), 'dist/redirects', { recursive: true });
     await esbuild.build({
         entryPoints: ['src/scriptlets/runtime.js'], outfile: 'dist/src/scriptlets/runtime.js',
