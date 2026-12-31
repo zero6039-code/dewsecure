@@ -6,7 +6,7 @@
 
 详见 [OPTIMIZATION_AUDIT.md](OPTIMIZATION_AUDIT.md)。
 
-- 静态规则合并后 29,065 条（额度 30,000）。
+- 静态规则合并后 29,062 条（额度 30,000）。
 - 已实现：scriptlet、`$redirect`、路径规则（3500 条）、`$removeparam`、ClickFix 分级、设备码提示、URL 模型重训。下表这些项目剩下的是真实网站验证。
 - 单元测试 63 个；Chromium 端到端 18 项。Firefox 未在浏览器里验证。
 - 和真实的 AdGuard 还没有对比过。
