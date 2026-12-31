@@ -14,6 +14,7 @@ import re
 import subprocess
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -25,7 +26,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_PATH = os.path.join(HERE, "..", "..", "extensions", "chrome", "src", "phishscout_local.json")
+OUT_PATH = os.environ.get("MODEL_OUT") or os.path.join(HERE, "..", "..", "extensions", "chrome", "src", "phishscout_local.json")
 MIN_PER_CLASS = 10_000
 
 PHISH_PRIMARY = "https://phish.co.za/latest/phishing-links-ACTIVE.txt"
@@ -39,6 +40,23 @@ BENIGN_LISTS = [
     "EbookFoundation/free-programming-books/main/books/free-programming-books-langs.md",
     "enaqx/awesome-react/master/README.md",
     "awesome-selfhosted/awesome-selfhosted/master/README.md",
+    "fffaraz/awesome-cpp/master/README.md",
+    "quozd/awesome-dotnet/master/README.md",
+    "matteocrippa/awesome-swift/master/README.md",
+    "jaywcjlove/awesome-mac/master/README.md",
+    "josephmisiti/awesome-machine-learning/master/README.md",
+    "awesome-foss/awesome-sysadmin/master/README.md",
+    "sbilly/awesome-security/master/README.md",
+    "kahun/awesome-sysadmin/master/README.md",
+    "brillout/awesome-web-components/master/README.md",
+    "JStumpp/awesome-android/master/readme.md",
+]
+# 正常网站的登录/账户页同样带 login、verify、account 等词；不给模型看这类负样本，它会把词本身当成钓鱼
+LOGIN_PATHS = [
+    "/login", "/signin", "/sign-in", "/users/sign_in", "/account/login", "/auth/login?next=%2Fdashboard",
+    "/login.php", "/accounts/login/?next=/", "/user/login", "/my/account", "/secure/login.aspx",
+    "/oauth2/authorize?client_id=8f3a2b&response_type=code&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb",
+    "/password/reset", "/verify?token=9c1e44ab02", "/billing/payment", "/support/account-recovery",
 ]
 
 
@@ -48,8 +66,15 @@ def get(url):
     return r
 
 
+def parsable(url):
+    try:
+        return bool(urlparse(url).hostname)
+    except ValueError:  # 清单里常有写坏的链接，如不成对的方括号
+        return False
+
+
 def valid_urls(lines):
-    return [u.strip() for u in lines if re.match(r"^https?://[^\s/]+", u.strip())]
+    return [u.strip() for u in lines if re.match(r"^https?://[^\s/]+", u.strip()) and parsable(u.strip())]
 
 
 def phishing_urls():
@@ -64,16 +89,37 @@ def phishing_urls():
     return valid_urls("\n".join(get(PHISH_PARTS + n).text for n in names).splitlines())
 
 
+# awesome 总索引指向几百个不同领域的清单；来源单一时模型会把“没见过的网址风格”当成钓鱼
+BENIGN_INDEX = "sindresorhus/awesome/main/readme.md"
+MAX_PER_HOST = 40
+
+
+def fetch_list(path):
+    try:
+        return get("https://raw.githubusercontent.com/" + path).text
+    except requests.RequestException:
+        return ""
+
+
 def benign_deep_urls():
+    repos = sorted(set(re.findall(r"https://github\.com/([\w.-]+/[\w.-]+?)(?:#readme)?[)\s]", fetch_list(BENIGN_INDEX))))
+    paths = BENIGN_LISTS + [f"{r}/HEAD/{name}" for r in repos for name in ("readme.md", "README.md")]
     urls = set()
-    for path in BENIGN_LISTS:
+    with ThreadPoolExecutor(16) as pool:
+        for text in pool.map(fetch_list, paths):
+            urls.update(re.findall(r"https?://[^\s\])<>\"'`|]+", text))
+    return cap_per_host(valid_urls(sorted(urls)), MAX_PER_HOST)
+
+
+def cap_per_host(urls, limit):
+    rng = random.Random(7)
+    by_host = {}
+    for u in urls:
         try:
-            text = get("https://raw.githubusercontent.com/" + path).text
-        except requests.RequestException as e:
-            print(f"⚠️ 跳过 {path}: {e}")
+            by_host.setdefault(urlparse(u).hostname, []).append(u)
+        except ValueError:
             continue
-        urls.update(re.findall(r"https?://[^\s\])>\"'`]+", text))
-    return valid_urls(sorted(urls))
+    return sorted(u for group in by_host.values() for u in rng.sample(group, min(limit, len(group))))
 
 
 def benign_home_urls(n=8000):
@@ -82,6 +128,22 @@ def benign_home_urls(n=8000):
         lines = z.read(z.namelist()[0]).decode().splitlines()[:n]
     rng = random.Random(42)
     return [rng.choice(["https://{}/", "https://www.{}/", "http://{}/"]).format(ln.split(",")[1]) for ln in lines]
+
+
+def benign_login_urls(homes, share=0.35):
+    rng = random.Random(1337)
+    picked = rng.sample(homes, int(len(homes) * share))
+    return [u.rstrip("/") + rng.choice(LOGIN_PATHS) for u in picked]
+
+
+def drop_holdout(urls):
+    """HOLDOUT_URLS=评估用网址文件：这些网址的主机不进训练集，避免跨来源评估被污染。"""
+    path = os.environ.get("HOLDOUT_URLS")
+    if not path:
+        return urls
+    with open(path) as f:
+        hosts = {urlparse(u).hostname for u in valid_urls(f.read().splitlines())}
+    return [u for u in urls if urlparse(u).hostname not in hosts]
 
 
 def group_of(url):
@@ -120,6 +182,7 @@ def export(model, platt_a, platt_b, path):
         json.dump({"nFeatures": 579, "roots": roots, "feat": feat, "thr": thr, "left": left, "right": right,
                    "defLeft": def_left, "val": val, "platt": {"a": platt_a, "b": platt_b},
                    # 单调递增版本号，供签名和防回滚使用
+                   "canonicalUrl": True,
                    "trainedAt": now.strftime("104.%Y%m%d.%H%M")}, f)
 
 
@@ -147,9 +210,10 @@ def train(pos, neg, out_path, rounds=600):
 
 
 def main():
-    pos = sorted(set(phishing_urls()))
+    pos = sorted(set(drop_holdout(phishing_urls())))
     deep = benign_deep_urls()
-    neg = sorted(set(deep + benign_home_urls()))
+    homes = benign_home_urls()
+    neg = sorted(set(drop_holdout(deep + homes + benign_login_urls(homes))))
     print(f"📊 钓鱼 {len(pos)} 条，正常 {len(neg)} 条（其中清单链接 {len(deep)} 条）")
     if len(pos) < MIN_PER_CLASS or len(neg) < MIN_PER_CLASS or len(deep) < 5000:
         raise SystemExit("❌ 样本不足，拒绝训练")
