@@ -54,7 +54,23 @@ async function build() {
     await ctx.rebuild();
     await ctx.dispose();
     copyStatic();
+    await buildExtras();
     compactRules();
+}
+
+// 模型、scriptlet 脚本和重定向替身都来自 Chrome 目录
+async function buildExtras() {
+    const chromeDir = path.join('..', 'chrome');
+    fs.cpSync(path.join(chromeDir, 'models'), 'dist/models', { recursive: true });
+    fs.cpSync(path.join(chromeDir, 'node_modules', '@adguard', 'scriptlets', 'dist', 'redirect-files'), 'dist/redirects', { recursive: true });
+    await esbuild.build({
+        entryPoints: ['src/scriptlets/runtime.js'], outfile: 'dist/src/scriptlets/runtime.js',
+        bundle: true, format: 'iife', target: 'chrome100', minify: true, allowOverwrite: true,
+    });
+    // 已打进上面的单文件，源码不进发布包；click2load 没有实现
+    for (const f of ['dist/src/generated', 'dist/src/scriptlets/match.js', 'dist/redirects/click2load.html']) {
+        fs.rmSync(f, { recursive: true, force: true });
+    }
 }
 
 function copyStatic() {

@@ -1,3 +1,5 @@
+import { pageInduces, shouldBlock } from './clipboardRules.js';
+
 (function() {
     'use strict';
     // 🚀 ClickFix 剪贴板防护与诱导语检测 (A4 修复)
@@ -75,32 +77,10 @@
             setTimeout(() => { if (host.parentNode) host.remove(); }, 10000);
         }
 
-        // 🛡️ SAN-3 修复：引入 NFKC 标准化与高精度指令分类
-        const CLIPBOARD_RISK = [
-            // -ExecutionPolicy 之类的正常参数不算；要求编码命令、下载执行或隐藏窗口
-            [/powershell(\.exe)?\b.*(\s-(e|ec|en|enc|enco[a-z]*)\s+[a-z0-9+\/=]{16,}|\biex\b|invoke-expression|downloadstring|downloadfile|\s-w(indowstyle)?\s+h(id(den)?)?\b|\b(irm|iwr|invoke-restmethod|invoke-webrequest)\b.*https?:)/i, 'powershell'],
-            [/\bmshta(\.exe)?\s+(https?:|vbscript:|javascript:)/i, 'mshta'],
-            [/\b(curl|wget)\b[^|\n]*\|\s*(ba)?sh\b/i, 'pipe-to-shell'],
-            [/\bcmd(\.exe)?\s*\/[ck]\s+/i, 'cmd'],
-            [/\b(certutil|bitsadmin|regsvr32|rundll32)\b.*(http|\\\\)/i, 'lolbin'],
-            [/\bosascript\s+-e\b|\bbase64\s+-d\b.*\|\s*(ba)?sh/i, 'macos-shell'],
-            [/\bwscript(\.exe)?\s+.*\.(vbs|js)/i, 'wscript'],
-    [/\bmsiexec(\.exe)?\b.*(https?:|\\\\|\.msi)/i, 'msiexec']
-        ];
-
-        function classifyClipboard(text) {
-            if (typeof text !== 'string' || text.length > 20000) return null;
-            let s = text;
-            try {
-                // 🛡️ 核心绕过修复：将全角字符（如 ｐｏｗｅｒｓｈｅｌｌ）标准化为半角
-                s = text.normalize('NFKC');
-            } catch (e) {}
-            
-            for (const [re, tag] of CLIPBOARD_RISK) {
-                if (re.test(s)) return tag;
-            }
-            return null;
-        }
+        // 页面语境：只在遇到“下载即执行”类命令时才读取（innerText 会触发布局）
+        const induced = () => pageInduces(
+            (document.body && document.body.innerText || '').slice(0, 20000),
+            Date.now() - lastCaptchaClickTs < 10000);
 
         // 🎯 ClickFix 组合信号：记录 CAPTCHA/验证按钮点击时间
     let lastCaptchaClickTs = 0;
@@ -120,11 +100,11 @@
             try {
                 Object.defineProperty(navigator.clipboard, 'writeText', {
                     value: async function(text) {
-                        const cmd = classifyClipboard(text);
+                        const cmd = shouldBlock(text, induced);
                         if (cmd !== null) {
                             // 🎯 组合信号：CAPTCHA 点击后 2 秒内写入命令 → 极高置信 ClickFix
                             const combo = (Date.now() - lastCaptchaClickTs) < 2000;
-                            console.warn(`[DewSecure] 拦截剪贴板写入: tag=${cmd} combo=${combo}`);
+                            console.warn(`[DewSecure] 拦截剪贴板写入: tag=${cmd.tag} combo=${combo}`);
                             showClipboardWarning();
                             return Promise.reject(new Error(combo ? 'ClickFix: captcha→clipboard within 2s' : 'DewSecure: Clipboard write blocked'));
                         }
@@ -144,7 +124,7 @@
                     if (String(command).toLowerCase() === 'copy') {
                         const sel = document.getSelection();
                         const selection = sel ? sel.toString() : '';
-                        if (classifyClipboard(selection) !== null) {
+                        if (shouldBlock(selection, induced) !== null) {
                             console.warn('[DewSecure] 已拦截危险的 execCommand 复制:', selection.substring(0, 50) + '...');
                             showClipboardWarning();
                             return false;
@@ -163,7 +143,7 @@
             const nativeSetData = DataTransfer.prototype.setData;
             DataTransfer.prototype.setData = function(format, data) {
                 try {
-                    if (String(format).toLowerCase() === 'text/plain' && classifyClipboard(data) !== null) {
+                    if (String(format).toLowerCase() === 'text/plain' && shouldBlock(data, induced) !== null) {
                         console.warn('[DewSecure] 已彻底拦截危险剪贴板写入 (setData):', String(data).substring(0, 50) + '...');
                         showClipboardWarning();
                         // 🛡️ B-7 修复：直接篡改写入内容，彻底阻断恶意代码进入剪贴板
@@ -180,7 +160,8 @@
             try {
                 const sel = document.getSelection();
                 const text = sel ? sel.toString() : '';
-                if (classifyClipboard(text) !== null) {
+                // 用户自己选中复制安装命令是日常操作，没有诱导语境时不打扰
+                if (shouldBlock(text, induced) !== null) {
                     console.warn('[DewSecure] 拦截到原生危险的 copy 事件');
                     // 用户手动选中复制：只提醒，不阻止（脚本写入由上面的 setData/execCommand/writeText 钩子拦截）
                     showClipboardWarning();

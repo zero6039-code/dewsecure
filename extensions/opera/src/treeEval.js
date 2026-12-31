@@ -16,6 +16,8 @@ export function loadModel(m) {
         defLeft: Uint8Array.from(m.defLeft),
         val: Float64Array.from(m.val),
         baseValue: m.baseValue ?? 0,
+        canonicalUrl: !!m.canonicalUrl,
+        trainedAt: m.trainedAt || '',
         a: m.platt?.a ?? 1.0,
         b: m.platt?.b ?? 0.0
     };
@@ -40,6 +42,14 @@ export function validateTreeModel(m, nFeatures = 579) {
         } else if (!Number.isFinite(m.val[i])) return false;
     }
     return m.roots.every(r => Number.isInteger(r) && r >= 0 && r < N);
+}
+
+// 模型输入归一化。协议、www 前缀和空路径斜杠在训练数据里与标签强相关（钓鱼样本多为 http），
+// 会让模型把“是不是 http”当成钓鱼特征。带 canonicalUrl 标记的模型训练和推理都先抹掉这些差异。
+export function modelUrl(M, url) {
+    const s = url.length > 2048 ? url.slice(0, 2048) : url;
+    if (!M.canonicalUrl) return s;
+    return s.replace(/^https?:\/\/(www\.)?/i, 'https://').replace(/^(https:\/\/[^/?#]+)\/$/, '$1');
 }
 
 export function predict(M, x) {

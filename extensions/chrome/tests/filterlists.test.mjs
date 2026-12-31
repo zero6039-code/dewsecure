@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { compile, parseRule } from '../../../scripts/build-filterlists.mjs';
 
 test('unsupported modifiers skip the whole rule', () => {
-  for (const l of ['||a.com^$redirect=noopjs', '||a.com^$csp=x', '||a.com^$popup', '||a.com^$document',
+  for (const l of ['||a.com^$redirect-rule=noopjs', '||a.com^$csp=x', '||a.com^$popup', '||a.com^$document',
     '@@||a.com^$elemhide', '||a.com^$domain=~x.*', 'a.com##.ad', '/ads[0-9]+/']) {
     assert.equal(parseRule(l), null, l);
   }

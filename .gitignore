@@ -99,3 +99,7 @@ extensions/chrome/_metadata/
 
 *.bak
 *.bak.*
+
+# 构建时从 chrome 同步的生成数据
+extensions/firefox/src/generated/
+extensions/opera/src/generated/

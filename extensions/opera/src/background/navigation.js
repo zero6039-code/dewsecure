@@ -5,7 +5,7 @@ import { runAICheck } from './ai.js';
 import { checkThreatFilter } from './threatIntel.js';
 import { HARD_SAFE_DOMAINS, isUgcHost } from './aiConfig.js';
 import { extractFeatures } from '../phishScoutFeatures.js';
-import { loadModel, predict } from '../treeEval.js';
+import { loadModel, predict, modelUrl } from '../treeEval.js';
 import { getPhishModelData } from './phishModelManager.js';
 import { getSettings, DEFAULT_SETTINGS } from './settings.js';
 // 🚀 P-3 优化：静态导入，消除每次导航时的动态 import 开销
@@ -140,12 +140,13 @@ export function initNavigation() {
                 const modelReadyNow = !!phishModel;
 
                 // 🚀 P-3 优化：静态导入的 assess 函数，消除动态 import
-                let heurFlag = false, heurScore = 0, heurReasons = [];
+                let heurFlag = false, heurScore = 0, heurReasons = [], urlScore = 0;
 
                 if (assess) {
                     const finding = assess(details.url);
                     heurFlag = finding.flag;
                     heurScore = finding.score || 0;
+                    urlScore = heurScore;
                     heurReasons = finding.reasons || [];
                 }
 
@@ -157,9 +158,8 @@ export function initNavigation() {
                 let aiFailed = false;
                 if (modelReadyNow) {
                     try {
-                        // 修复超长 URL 导致解析崩溃的问题
-                        const safeUrl = details.url.length > 2048 ? details.url.slice(0, 2048) : details.url;
-                        const features = extractFeatures(safeUrl);
+                        // modelUrl 同时负责截断超长 URL 和去掉训练时被抹平的差异
+                        const features = extractFeatures(modelUrl(phishModel, details.url));
                         aiProb = predict(phishModel, features);
                     } catch (err) {
                         aiFailed = true;
@@ -177,7 +177,7 @@ export function initNavigation() {
                     }).catch(() => {});
                 }
 
-                const decision = decideNavigation(details.url, { flag: heurFlag, reasons: heurReasons }, aiProb);
+                const decision = decideNavigation(details.url, { flag: heurFlag, reasons: heurReasons, score: urlScore }, aiProb, phishModel?.canonicalUrl);
                 const isPhish = decision.block;
                 const reasons = decision.reasons;
 

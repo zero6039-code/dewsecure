@@ -40,5 +40,6 @@
   },
   "msg_duplicate": {
     "message": "Anda sudah melaporkan laman ini hari ini."
-  }
+  },
+  "deviceCodeWarning": { "message": "Adakah orang lain memberi anda kod ini? Jika ya, berhenti: memasukkannya akan membenarkan peranti MEREKA log masuk ke akaun ANDA. Teruskan hanya jika anda sendiri yang memulakan log masuk ini." }
 }

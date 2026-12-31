@@ -111,13 +111,18 @@ export async function checkAndUpdatePhishModel({ force = false } = {}) {
 }
 
 export async function getPhishModelData() {
-    const { phishscout_model_data } = await chrome.storage.local.get('phishscout_model_data');
-    if (phishscout_model_data) return phishscout_model_data;
-    
+    const { phishscout_model_data: cached } = await chrome.storage.local.get('phishscout_model_data');
+    let bundled = null;
     // 🛡️ baseline fallback：全新安装无云端缓存时回退到随包 GPL 基础模型
     try {
         const res = await fetch(chrome.runtime.getURL("models/baseline_tree.json"));
-        if (res.ok) return await res.json();
+        if (res.ok) bundled = await res.json();
     } catch (e) { console.warn("[AI] baseline model load failed", e); }
-    return null;
+    return pickModel(cached, bundled);
+}
+
+// 云端缓存只有比随包模型新时才用；否则以前下载过的旧模型会永远盖住扩展更新带来的新模型
+export function pickModel(cached, bundled) {
+    if (!cached) return bundled;
+    return String(cached.trainedAt || '') >= String(bundled?.trainedAt || '') ? cached : bundled;
 }
