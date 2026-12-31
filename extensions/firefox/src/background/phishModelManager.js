@@ -124,5 +124,7 @@ export async function getPhishModelData() {
 // 云端缓存只有比随包模型新时才用；否则以前下载过的旧模型会永远盖住扩展更新带来的新模型
 export function pickModel(cached, bundled) {
     if (!cached) return bundled;
+    // 旧流水线的模型（没有 canonicalUrl）即使日期更新，也带着协议泄漏，不能盖住修好的随包模型
+    if (bundled?.canonicalUrl && !cached.canonicalUrl) return bundled;
     return String(cached.trainedAt || '') >= String(bundled?.trainedAt || '') ? cached : bundled;
 }
