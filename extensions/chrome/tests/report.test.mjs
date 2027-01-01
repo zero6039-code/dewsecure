@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { missedShape, safePath, safeSelector } from '../src/background/reportShape.js';
-import { toFilters, merge } from '../../../scripts/export-approved.mjs';
+import { toFilters, merge, otaList } from '../../../scripts/export-approved.mjs';
+import { parseRemoteElements } from '../src/background/remoteElements.js';
+import { rulesFor } from '../src/background/siteCosmetics.js';
 
 test('漏拦上报：元素 + 第三方广告域名', () => {
   assert.deepEqual(missedShape({ host: 'www.news.com', selector: 'div.ad-box', adHost: 'cdn.adx.net', path: '/a?x=1' }), {
@@ -30,4 +32,12 @@ test('批准的上报转成隐藏规则，只追加', () => {
   ];
   assert.deepEqual(toFilters(rows), ['m.news.com##.ad', 'news.com##banner'.replace('##', '###')]);
   assert.equal(merge('! h\nold.com##.x\n', ['new.com##.y', 'old.com##.x']), '! h\nnew.com##.y\nold.com##.x\n');
+});
+
+test('云端元素规则：解析、拒绝危险项、可撤销内置规则', () => {
+  const remote = parseRemoteElements(['a.com##.ad', 'a.com#@#.built-in', 'a.com##body', 'a.com##body.x', 'a.com##div{}', 'a.com##+js(x)', '##.global', 5]);
+  assert.deepEqual(remote, { 'a.com': { hide: ['.ad'], show: ['.built-in'] } });
+  const out = rulesFor({ 'a.com': { hide: ['.built-in', '.keep'] } }, 'www.a.com', undefined, remote);
+  assert.deepEqual(out.hide.sort(), ['.ad', '.keep']);
+  assert.deepEqual(otaList('! h\nx.com##.a\nx.com#@#.b\n', ['x.com##.a', 'y.com##.c']), ['x.com##.a', 'x.com#@#.b', 'y.com##.c']);
 });

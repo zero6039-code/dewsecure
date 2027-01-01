@@ -2,6 +2,7 @@
 // 数据由 scripts/build-cosmetics.mjs 生成；文件不存在时什么也不做。
 import generic from '../generated/cosmeticGeneric.js';
 import { keysFor } from '../scriptlets/match.js';
+import { remoteElements } from './remoteElements.js';
 
 let cache;
 
@@ -14,10 +15,10 @@ function load() {
   return cache;
 }
 
-export function rulesFor(table, host, genericData = { excepted: [], noGeneric: [], noCosmetic: [] }) {
+export function rulesFor(table, host, genericData = { excepted: [], noGeneric: [], noCosmetic: [] }, remote = {}) {
   const keys = keysFor(host);
   if (keys.some((k) => genericData.noCosmetic.includes(k))) return { hide: [], css: [], ext: [] };
-  const entries = keys.filter((k) => Object.hasOwn(table, k)).map((k) => table[k]);
+  const entries = [table, remote].flatMap((t) => keys.filter((k) => Object.hasOwn(t, k)).map((k) => t[k]));
   const pick = (on, off, extra = []) => {
     const out = new Set(extra);
     for (const e of entries) for (const s of e[on] || []) out.add(s);
@@ -35,7 +36,7 @@ export function rulesFor(table, host, genericData = { excepted: [], noGeneric: [
 export const selectorsFor = (table, host) => rulesFor(table, host).hide;
 
 export async function siteRulesFor(host) {
-  const { hide, css, ext } = rulesFor(await load(), host, generic);
+  const { hide, css, ext } = rulesFor(await load(), host, generic, await remoteElements());
   // 每个选择器单独一条规则：某一条浏览器不认识时不会连累其他规则
   return { css: [...hide.map((s) => `${s}{display:none!important}`), ...css].join('\n'), ext };
 }

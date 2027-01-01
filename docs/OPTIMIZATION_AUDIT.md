@@ -144,3 +144,13 @@
 验证：单元测试 70/70；右键上报端到端 10/10（本地假服务端，菜单事件由 Service Worker 触发）；6 条实际上报体通过服务端校验代码；原有端到端 33/33。
 
 未验证：线上 Supabase 与已部署函数；真实网站上的选择器质量；Firefox 浏览器内行为。
+
+## 十、元素规则云端下发
+
+经由现有的 R2 威胁情报通道：规则放在 `threat-rules.json.sig` 的 `element` 字段，单独做 Ed25519 签名；`threat-rules.json` 仍是数组，v1.3.0 及更早版本不受影响（它们只读 `.sig` 里原有的字段）。
+
+- 来源：`data/community-filters.txt` 加上 Supabase 里 `status=approved` 的记录，由每日 `Update Threat Intel` 生成。
+- 撤回：记录改为 `rejected`（并删除文件里对应行）；撤销扩展内置规则用 `host#@#选择器`；仓库变量 `ELEMENT_OTA=off` 清空全部云端规则。
+- 限制：用户关闭“威胁情报”开关时不同步；最长约一天到达。
+
+验证：真实发布脚本（URLhaus 用假数据、临时密钥）到 Chromium 扩展的全链路：下发后隐藏、撤回后恢复、篡改数据被拒。未验证：线上 Worker 是否原样返回 `.sig`。
