@@ -29,11 +29,17 @@ jobs:
               "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/platforms/extension/chromium/filters/$id.txt"
           done
 
+      - name: Export approved reports
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/export-approved.mjs
+
       - name: Build rulesets
         run: |
           npm ci --ignore-scripts --prefix extensions/chrome
           node scripts/build-filterlists.mjs "$RUNNER_TEMP/lists"
-          node scripts/build-cosmetics.mjs "$RUNNER_TEMP/lists/2.txt" "$RUNNER_TEMP/lists/224.txt"
+          node scripts/build-cosmetics.mjs "$RUNNER_TEMP/lists/2.txt" "$RUNNER_TEMP/lists/224.txt" data/community-filters.txt
           node scripts/build-scriptlets.mjs "$RUNNER_TEMP/lists"
           node scripts/build-popups.mjs "$RUNNER_TEMP/lists"
 
@@ -49,6 +55,7 @@ jobs:
           title: "Refresh AdGuard-derived rulesets"
           branch: auto-update-filter-rules
           add-paths: |
+            data/community-filters.txt
             extensions/*/rules/*.json
             extensions/*/rules/generic.css
             extensions/chrome/src/generated/*.js

@@ -1,0 +1,1 @@
+! 用户上报并经人工批准的元素隐藏规则（由 scripts/export-approved.mjs 追加）

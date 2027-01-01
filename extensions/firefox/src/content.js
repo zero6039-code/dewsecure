@@ -9,6 +9,9 @@ import { initOverlayCleaner } from './content/overlayCleaner.js';
 import { initUnwrapLinks } from './content/unwrapLinks.js';
 import { initProcedural } from './content/proceduralCosmetic.js';
 import { initDeviceCodeWarning } from './content/deviceCode.js';
+import { initReportTarget } from './content/reportTarget.js';
+
+initReportTarget();
 (function () {
     'use strict';
 

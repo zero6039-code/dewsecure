@@ -67,6 +67,10 @@ for (const r of reports) {
     continue;
   }
   r.domain = host;
+  // 打开被上报的具体页面；子域名和路径来自用户，校验后才使用
+  const sub = normalizeHost(shape.host);
+  const target = sub && sub.endsWith('.' + host) && await hostIsPublic(sub) ? sub : host;
+  const path = typeof shape.path === 'string' && /^\/(?!\/)[^\s\\]{0,199}$/.test(shape.path) ? shape.path : '';
 
   const ctx = await browser.newContext({
     ignoreHTTPSErrors: true,
@@ -94,8 +98,8 @@ for (const r of reports) {
 
   try {
     let resp;
-    try { resp = await page.goto('https://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 20000 }); }
-    catch { resp = await page.goto('http://' + r.domain, { waitUntil: 'domcontentloaded', timeout: 20000 }); }
+    try { resp = await page.goto('https://' + target + path, { waitUntil: 'domcontentloaded', timeout: 20000 }); }
+    catch { resp = await page.goto('http://' + target + path, { waitUntil: 'domcontentloaded', timeout: 20000 }); }
     topStatus = resp?.status() ?? 0;
     const topTitle = await page.title().catch(()=> '');
     if (topStatus >= 400 || /Port Not Bind|AAA-CDN/i.test(topTitle)) {

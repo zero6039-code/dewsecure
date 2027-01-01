@@ -96,7 +96,10 @@ export function initMessaging() {
                     sendResponse({ ok: false, error: 'Domain mismatch' });
                     return;
                 }
-                const r = await handleReportFeedback({ feedbackType: message.feedbackType, domain: host });
+                const r = await handleReportFeedback({
+                    feedbackType: message.feedbackType, domain: host,
+                    selector: message.selector, adHost: message.adHost, path: message.path
+                });
                 sendResponse(r);
             })();
             return true;
