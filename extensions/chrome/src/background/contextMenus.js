@@ -11,6 +11,9 @@ function buildTexts(feedbackType) {
             : (zh ? '报告误拦截' : 'False Block'),
         submit: zh ? '提交上报' : 'Submit',
         cancel: zh ? '取消' : 'Cancel',
+        review: zh ? '审核通过后才会生效，本页不会改变' : 'Takes effect only after review; this page is not changed',
+        element: zh ? '将上报的元素：' : 'Element to report: ',
+        noElement: zh ? '没有识别到具体元素，将只上报本网站' : 'No element identified; only the site will be reported',
         thanks: chrome.i18n.getMessage('msg_thanks') || (zh ? '已提交，感谢反馈' : 'Submitted, thank you'),
         failed: chrome.i18n.getMessage('msg_failed') || (zh ? '提交失败' : 'Submit failed'),
         duplicate: chrome.i18n.getMessage('msg_duplicate') || (zh ? '您今天已上报过该站点。' : 'You have already reported this site today.'),
@@ -43,7 +46,7 @@ function rebuildMenus() {
     return chain;
 }
 
-function injectedConfirm(texts, feedbackType, domain) {
+function injectedConfirm(texts, feedbackType, domain, capture) {
     const id = '__dew_report_confirm__';
     const old = document.getElementById(id);
     if (old) old.remove();
@@ -62,10 +65,14 @@ function injectedConfirm(texts, feedbackType, domain) {
         .ok { background: #89b4fa; color: #11111b; }
         .no { background: rgba(255,255,255,.1); color: #cdd6f4; }
         .msg { font-size: 12px; margin-top: 8px; }
+        .el { font: 12px ui-monospace,monospace; color: #cdd6f4; margin-bottom: 10px; word-break: break-all; max-height: 64px; overflow: auto; }
+        .note { font-size: 12px; color: #a6adc8; margin-bottom: 12px; }
       </style>
       <div class="box">
         <div class="t"></div>
         <div class="d"></div>
+        <div class="el"></div>
+        <div class="note"></div>
         <div class="row">
           <button class="no"></button>
           <button class="ok"></button>
@@ -74,16 +81,22 @@ function injectedConfirm(texts, feedbackType, domain) {
       </div>`;
     const box = shadow.querySelector('.box');
     box.querySelector('.t').textContent = texts.title;
-    box.querySelector('.d').textContent = domain;
+    const path = location.pathname;
+    box.querySelector('.d').textContent = capture ? domain + path.slice(0, 80) : domain;
+    const selector = capture?.selector || null;
+    box.querySelector('.el').textContent = !capture ? '' : selector ? texts.element + selector : texts.noElement;
+    box.querySelector('.note').textContent = capture ? texts.review : '';
     const noBtn = box.querySelector('.no');
     const okBtn = box.querySelector('.ok');
     const msg = box.querySelector('.msg');
     noBtn.textContent = texts.cancel;
     okBtn.textContent = texts.submit;
     noBtn.onclick = () => host.remove();
-    okBtn.onclick = () => {
+    okBtn.onclick = (event) => {
+        if (!event.isTrusted) return; // 页面脚本不能代替用户提交
         okBtn.disabled = true;
-        chrome.runtime.sendMessage({ type: 'REPORT_CONFIRMED', feedbackType, domain }, (res) => {
+        chrome.runtime.sendMessage({ type: 'REPORT_CONFIRMED', feedbackType, domain, path,
+            selector, adHost: capture?.adHost || null }, (res) => {
             if (chrome.runtime.lastError || !res) {
                 msg.textContent = texts.failed;
                 msg.style.color = '#f38ba8';
@@ -112,21 +125,38 @@ function injectedConfirm(texts, feedbackType, domain) {
     };
 }
 
+const hostOf = (raw) => { try { const u = new URL(raw); return /^https?:$/.test(u.protocol) ? u.hostname : ''; } catch { return ''; } };
+
+async function captureTarget(info, tab, pageHost) {
+    const frameHost = info.frameId ? hostOf(info.frameUrl) : '';
+    let capture = { selector: null, adHost: null };
+    // 广告框里右键：在顶层页面定位整个 iframe；空白框等无法定位的回退为只报网站
+    if (!info.frameId || frameHost) {
+        try {
+            capture = await chrome.tabs.sendMessage(tab.id,
+                { type: 'DEW_CAPTURE_TARGET', ...(frameHost ? { frameHost } : {}) }, { frameId: 0 }) || capture;
+        } catch { /* 页面在扩展安装前打开，没有内容脚本 */ }
+    }
+    const fromMenu = [frameHost, hostOf(info.linkUrl), hostOf(info.srcUrl)].find((h) => h && h !== pageHost);
+    return { selector: capture.selector, adHost: capture.adHost || fromMenu || null };
+}
+
 async function onClicked(info, tab) {
     if (!tab?.id) return;
     const url = info.pageUrl || tab.url || '';
     if (!/^https?:\/\//i.test(url)) return;
+    const domain = hostOf(url);
+    if (!domain) return;
     const feedbackType = info.menuItemId === MENU_MISSING ? 'missed'
         : info.menuItemId === MENU_FALSE_BLOCK ? 'false_block' : null;
     if (!feedbackType) return;
-    let domain = '';
-    try { domain = new URL(url).hostname; } catch { return; }
-    const frameId = typeof info.frameId === 'number' ? info.frameId : 0;
+    const capture = feedbackType === 'missed' ? await captureTarget(info, tab, domain) : null;
     try {
+        // 确认框固定放在顶层页面：放进广告框里会小到看不见
         await chrome.scripting.executeScript({
-            target: { tabId: tab.id, frameIds: [frameId] },
+            target: { tabId: tab.id, frameIds: [0] },
             func: injectedConfirm,
-            args: [buildTexts(feedbackType), feedbackType, domain]
+            args: [buildTexts(feedbackType), feedbackType, domain, capture]
         });
     } catch (e) {
         console.warn('[DewSecure] 注入确认框失败:', e);

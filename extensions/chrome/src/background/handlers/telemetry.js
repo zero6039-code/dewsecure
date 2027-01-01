@@ -3,6 +3,7 @@ import { recordBlock, getMatchedStats } from '../stats.js';
 import { cleanExpiredTempWhitelist } from '../tempWhitelistManager.js';
 import { isValidWhitelistDomain, getETLD1 } from './validators.js';
 import { getInstallationId } from '../../anonymousDevice.js';
+import { missedShape } from '../reportShape.js';
 
 
 export async function handleDomAdHidden(message) {
@@ -53,8 +54,9 @@ export async function handleReportFeedback(message) {
             const h = new URL(tab?.url || `https://${host}`).hostname;
             if (/(^|\.)youtube\.com$/.test(h)) platform = 'youtube';
         } catch (_) {}
+        // 漏拦：带上点中的元素；抓不到时 rules 为空，只报网站
         const report_shape = type === 'missed'
-            ? { rules: [{ type: 'block_domain', domain: domainOnly }] }
+            ? missedShape({ host, selector: message.selector, adHost: message.adHost, path: message.path })
             : { symptoms: ['blocked_page'], matched: [] };
 
         const res = await fetch(

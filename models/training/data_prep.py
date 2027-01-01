@@ -243,6 +243,21 @@ def mark_feedbacks_as_processed():
         "Prefer": "return=minimal"
     }
     
+def split_feedbacks(rows):
+    """返回 (漏拦的广告域名, 误拦的网站)。漏拦记录里的 domain 是被浏览的网站，绝不能当广告域名。"""
+    missed, false = set(), set()
+    for row in rows:
+        domain = (row.get("domain") or "").strip().lower()
+        if row.get("type") == "false_block" and domain:
+            false.add(domain)
+        elif row.get("type") == "missed":
+            for rule in (row.get("report_shape") or {}).get("rules") or []:
+                target = (rule.get("domain") or "").strip().lower()
+                if rule.get("type") == "block_domain" and target and target != domain and not target.endswith("." + domain):
+                    missed.add(target)
+    return sorted(missed), sorted(false)
+
+
 def fetch_supabase_feedbacks():
     """从 Supabase 获取有效反馈数据"""
     supabase_url = os.environ.get("SUPABASE_URL")
@@ -260,24 +275,13 @@ def fetch_supabase_feedbacks():
     }
     
     try:
-        # 请求我们之前在 SQL 里建的视图
-        res = requests.get(f"{supabase_url}/rest/v1/valid_ai_feedbacks", headers=headers, timeout=30)
+        # 只读人工批准 (status=approved) 的记录
+        res = requests.get(
+            f"{supabase_url}/rest/v1/feedback_reports?select=domain,type,report_shape&status=eq.approved",
+            headers=headers, timeout=30)
         res.raise_for_status()
-        data = res.json()
-        
-        missed_domains = []    # 漏拦 (需要加入黑名单)
-        false_domains = []     # 误拦 (需要加入白名单)
-        
-        for row in data:
-            domain = row.get("domain", "").strip().lower()
-            report_type = row.get("report_type")
-            if not domain: continue
-            
-            if report_type == "false_negative":
-                missed_domains.append(domain)
-            elif report_type == "false_positive":
-                false_domains.append(domain)
-                
+        missed_domains, false_domains = split_feedbacks(res.json())
+
         print(f"  → 收到漏拦反馈: {len(missed_domains)} 个域名")
         print(f"  → 收到误拦反馈: {len(false_domains)} 个域名")
         return missed_domains, false_domains
@@ -411,7 +415,9 @@ def build_dataset():
     for d in ad_list:
         label, source = classify_label_with_source(d, disconnect_map, easyprivacy_set)
         source_stats[source] += 1
-        if source == "ad_default":
+        if source == "ad_default" and d in missed_feedbacks:
+            label = 1  # 人工批准的漏拦广告域名
+        elif source == "ad_default":
             continue  # 🛡️ 丢弃无确切 Ad 证据的域名，防止毒化决策边界
         if label == 2:
             tracker_count += 1
@@ -420,6 +426,11 @@ def build_dataset():
 
     for d in legit_list:
         rows.append({"domain": d, "label": 0})
+
+    # 批准过的反馈不能被抽样丢掉
+    rows.extend({"domain": d, "label": 0} for d in false_feedbacks)
+    rows.extend({"domain": d, "label": classify_label_with_source(d, disconnect_map, easyprivacy_set)[0]}
+                for d in missed_feedbacks if d not in false_feedbacks)
 
     # 把刚才单独捏好的金标数据塞进去
     rows.extend(hard_rows)
