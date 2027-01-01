@@ -43,7 +43,7 @@ jobs:
 
       # 不自动合并：规则变更需要人工过目
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77
         with:
           commit-message: "chore(rules): refresh AdGuard-derived rulesets"
           title: "Refresh AdGuard-derived rulesets"
