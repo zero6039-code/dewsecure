@@ -70,6 +70,10 @@ async function buildScriptlets() {
         entryPoints: ['src/scriptlets/runtime.js'], outfile: 'dist/src/scriptlets/runtime.js',
         bundle: true, format: 'iife', target: 'chrome110', minify: true, allowOverwrite: true,
     });
+    await esbuild.build({
+        entryPoints: ['src/cosmetic/extended.js'], outfile: 'dist/src/cosmetic/extended.js',
+        bundle: true, format: 'iife', target: 'chrome110', minify: true, allowOverwrite: true,
+    });
     fs.cpSync('node_modules/@adguard/scriptlets/dist/redirect-files', 'dist/redirects', { recursive: true });
     // 已打进上面的单文件，源码不进发布包；click2load 没有实现
     for (const f of ['dist/src/generated', 'dist/src/scriptlets/match.js', 'dist/redirects/click2load.html']) {

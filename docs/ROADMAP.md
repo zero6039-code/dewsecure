@@ -8,7 +8,8 @@
 
 - 静态规则合并后 29,062 条（额度 30,000）。
 - 已实现：scriptlet、`$redirect`、路径规则（3500 条）、`$removeparam`、ClickFix 分级、设备码提示、URL 模型重训。下表这些项目剩下的是真实网站验证。
-- 单元测试 63 个；Chromium 端到端 18 项。Firefox 未在浏览器里验证。
+- 已实现：通用元素隐藏、`$popup`、`#$#` 样式注入、过程式规则。
+- 单元测试 66 个；Chromium 端到端 33 项。Firefox 未在浏览器里验证。
 - 和真实的 AdGuard 还没有对比过。
 
 ## 约束
@@ -31,7 +32,7 @@
 | P1 | 重定向替身 `$redirect` | 打包 GA/GPT/IMA 等替身资源，DNR `redirect.extensionPath` | 相关站点不再因拦截而损坏 |
 | P1 | 路径级规则 | Chrome 剩约 5,000 条保证额度，按命中价值挑选 AdGuard Base 路径规则 | 对比测试“可见广告位”下降 |
 | P2 | `$removeparam` | 编译 AdGuard URL Tracking 列表（优先级必须为 1） | 单元测试加真实请求测试 |
-| P2 | 过程式元素隐藏 | `:has-text`、`:upward`、`:matches-css` | 编译覆盖率统计 |
+| P2 | 用户自定义规则与元素拾取器 | 让用户自己隐藏漏网元素 | 端到端测试 |
 
 ## 超过 AdGuard 的方向
 

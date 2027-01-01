@@ -35,6 +35,7 @@ import { bootstrapDNR } from './background/dnr-bootstrap.js';
 import { loadBgI18n } from './background/i18n.js';
 import { ensureAlarm } from './background/alarmHelper.js';
 import { initContextMenus } from './background/contextMenus.js';
+import { initPopupBlocker } from './background/popupBlocker.js';
 import { initScriptlets } from './background/scriptletRegistrar.js';
 
 // ==========================================
@@ -81,6 +82,7 @@ initSchedules();   // 威胁情报 + 模型更新定时任务
 bootstrapDNR();
 initCssInjector();
 initScriptlets();
+initPopupBlocker();
 initContextMenus();
 checkAndUpdatePhishModel({ force: false }).catch(() => {});
 loadBgI18n();      // 后台多语言引擎

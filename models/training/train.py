@@ -2,17 +2,21 @@ import numpy as np
 import pandas as pd
 import os
 import json
-import gc # 🛡️ 引入垃圾回收
-from sklearn.linear_model import SGDClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import MaxAbsScaler
 from sklearn.metrics import f1_score, classification_report
 from sklearn.model_selection import train_test_split
 from tqdm import tqdm
 from scipy.sparse import csr_matrix
-from features import extract_features
+from features import extract_features, FEATURE_DIM
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(SCRIPT_DIR, "..", "data")
 WEIGHTS_DIR = os.path.join(SCRIPT_DIR, "..", "weights")
+
+# 正则强度与类别权重（Tracker 在数据集里已做过一次过采样，但会在下面的去重中消掉）
+C = 1.0
+CLASS_WEIGHTS = {0: 1.0, 1: 1.0, 2: 1.5}
 
 def prepare_dataset():
     print("📦 正在加载数据集...")
@@ -45,77 +49,45 @@ def prepare_dataset():
     print(f"📊 最终分层训练集: {len(train_df)}, 测试集: {len(test_df)}")
     return train_df, test_df
 
+def to_matrix(domains):
+    """输入是裸域名：扩展端 (background/ai.js) 就是对裸域名做推理的，不能加 https:// 前缀。
+    逐行存稀疏，避免 8 万 × 16418 的稠密矩阵。"""
+    data, indices, indptr = [], [], [0]
+    for d in tqdm(domains, desc="提取特征"):
+        for i, v in enumerate(extract_features(str(d))):
+            if v:
+                indices.append(i)
+                data.append(v)
+        indptr.append(len(indices))
+    return csr_matrix((data, indices, indptr), shape=(len(indptr) - 1, FEATURE_DIM), dtype=np.float32)
+
+
 def train_model():
     train_df, test_df = prepare_dataset()
 
-    # 🛡️ 缩小 Chunk Size，降低内存峰值
-    CHUNK_SIZE = 2000
-    # 🛡️ 降低 Epoch，3-5轮就足够收敛，10轮云端受不了
-    EPOCHS = 5 
     classes = np.array([0, 1, 2])
+    X_train = to_matrix(train_df["domain"])
+    y_train = train_df["label"].values
 
-    def make_url(d):
-        return f"https://{d}"
+    # 特征量纲差别很大（长度、熵、n-gram 计数），先按最大值缩放，优化器才能收敛
+    scaler = MaxAbsScaler()
+    X_scaled = scaler.fit_transform(X_train)
 
-    custom_weights = {0: 1.0, 1: 1.0, 2: 1.5}
-    sample_weights = np.array([custom_weights[c] for c in train_df["label"].values])
-    print(f"⚖️ 平衡类别权重: {custom_weights}")
+    # 多分类逻辑回归：目标函数是凸的，同样的数据得到同样的模型；
+    # 输出是 softmax，和扩展里的推理方式一致
+    print("🚀 正在训练多分类逻辑回归...")
+    model = LogisticRegression(C=C, max_iter=2000, class_weight=CLASS_WEIGHTS)
+    model.fit(X_scaled, y_train)
+    print(f"  迭代次数: {int(model.n_iter_[0])}")
 
-    print("🚀 正在初始化 SGD 增量学习模型...")
-    model = SGDClassifier(
-        loss='log_loss', 
-        penalty='l2', 
-        alpha=1e-5, 
-        learning_rate='adaptive',
-        eta0=0.01,
-        max_iter=100, 
-        random_state=42
-    )
-
-    print(f"🏃 开始 {EPOCHS} 轮打乱顺序训练 (内存安全模式)...")
-    
-    train_domains = train_df["domain"].values
-    train_labels = train_df["label"].values
-    
-    for epoch in range(EPOCHS):
-        indices = np.random.permutation(len(train_df))
-        print(f"🔄 第 {epoch+1} 轮训练...")
-        
-        total_chunks = (len(indices) + CHUNK_SIZE - 1) // CHUNK_SIZE
-        for i in tqdm(range(total_chunks), desc=f"Epoch {epoch+1}"):
-            start = i * CHUNK_SIZE
-            end = min((i + 1) * CHUNK_SIZE, len(indices))
-            
-            chunk_idx = indices[start:end]
-            chunk_domains = train_domains[chunk_idx]
-            chunk_y = train_labels[chunk_idx]
-            chunk_w = sample_weights[chunk_idx]
-
-            # 🛡️ 生成矩阵
-            chunk_X = csr_matrix([extract_features(make_url(d)) for d in chunk_domains])
-
-            if epoch == 0 and i == 0:
-                model.partial_fit(chunk_X, chunk_y, classes=classes, sample_weight=chunk_w)
-            else:
-                model.partial_fit(chunk_X, chunk_y, sample_weight=chunk_w)
-            
-            # 🛡️ 核心修复：强制垃圾回收，防止云端爆内存
-            del chunk_X
-            if i % 10 == 0:
-                gc.collect()
+    # 把缩放系数并进权重：扩展端仍然直接用原始特征做点积
+    coef = model.coef_ / scaler.scale_
+    intercept = model.intercept_
 
     print("📈 正在评估模型...")
-    y_pred = []
-    test_domains = test_df["domain"].values
-    total_test_chunks = (len(test_df) + CHUNK_SIZE - 1) // CHUNK_SIZE
-    
-    for i in tqdm(range(total_test_chunks), desc="Testing"):
-        start = i * CHUNK_SIZE
-        end = min((i + 1) * CHUNK_SIZE, len(test_df))
-        chunk_domains = test_domains[start:end]
-        chunk_X = csr_matrix([extract_features(make_url(d)) for d in chunk_domains])
-        y_pred.extend(model.predict(chunk_X))
-        del chunk_X # 及时清理
+    # 用扩展端的方式打分（原始特征 · 合并后的权重）
+    X_test = to_matrix(test_df["domain"])
+    y_pred = classes[np.argmax(np.asarray(X_test @ coef.T) + intercept, axis=1)]
 
     y_test = test_df["label"].values
     target_names = ['Normal', 'Ad', 'Tracker']
@@ -124,7 +96,7 @@ def train_model():
     macro_f1 = f1_score(y_test, y_pred, average='macro')
     
     os.makedirs(WEIGHTS_DIR, exist_ok=True)
-    np.savez(os.path.join(WEIGHTS_DIR, "classifier_weights.npz"), coef=model.coef_, intercept=model.intercept_)
+    np.savez(os.path.join(WEIGHTS_DIR, "classifier_weights.npz"), coef=coef, intercept=intercept)
     
     label_dist = train_df["label"].value_counts().sort_index().to_dict()
     with open(os.path.join(WEIGHTS_DIR, "model_meta.json"), "w") as f:
