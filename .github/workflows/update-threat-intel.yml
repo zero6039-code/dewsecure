@@ -18,6 +18,19 @@ jobs:
       - name: 安装签名依赖
         run: pip install pynacl
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # 失败不阻断威胁情报：下一步会沿用线上正在用的元素规则
+      - name: 导出已批准的元素规则
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ELEMENT_OTA: ${{ vars.ELEMENT_OTA }}
+        run: node scripts/export-approved.mjs --ota element-rules.json
+
       - name: 下载并生成传统 DNR 规则 (Top 5000)
         env:
           URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
@@ -73,10 +86,12 @@ jobs:
       - name: 对比 R2 已有指纹（去重核心）
         id: diff
         run: |
-          NEW_HASH=$(python3 -c "import json; print(json.load(open('threat-rules.json.sig'))['sha256'])")
+          # 指纹同时包含域名规则和元素规则，任一变化都要上传
+          FP="import json,sys; d=json.load(sys.stdin); print(d.get('sha256','') + ':' + d.get('element_sha256',''))"
+          NEW_HASH=$(python3 -c "$FP" < threat-rules.json.sig)
           echo "本地指纹: $NEW_HASH"
           OLD_HASH=$(rclone cat r2:${{ secrets.R2_BUCKET }}/intel/threat-rules.json.sig 2>/dev/null \
-            | python3 -c "import json,sys; print(json.load(sys.stdin).get('sha256',''))" 2>/dev/null \
+            | python3 -c "$FP" 2>/dev/null \
             || echo "")
           echo "R2 已有指纹: ${OLD_HASH:-<无>}"
           if [ -n "$OLD_HASH" ] && [ "$OLD_HASH" = "$NEW_HASH" ]; then

@@ -96,13 +96,34 @@ if private_key_hex:
     msg = f"{version}:{sha256}".encode()
     sig_b64 = base64.b64encode(sk.sign(msg).signature).decode()
 
+    sig_data = {"version": version, "sha256": sha256, "signature": sig_b64}
+
+    # 元素规则放在 .sig 的附加字段里并单独签名：threat-rules.json 必须保持数组格式，
+    # 已发布的旧版本只认数组，但会忽略 .sig 里不认识的字段
+    element = None
+    if os.path.exists("element-rules.json"):
+        with open("element-rules.json", encoding="utf-8") as f:
+            element = f.read()
+    else:
+        # 本次导出失败：沿用线上正在用的元素规则，避免把用户端已有规则清空
+        try:
+            prev = urllib.request.Request("https://api.dewsecure.com/api/intel/threat-rules.sig",
+                                          headers={"User-Agent": "Mozilla/5.0 DewSecure/1.0"})
+            with urllib.request.urlopen(prev, timeout=30) as response:
+                element = (json.loads(response.read().decode("utf-8")).get("element") or {}).get("data")
+            print("::warning::元素规则导出失败，沿用线上版本")
+        except Exception as e:
+            print(f"::warning::元素规则导出失败，且无法读取线上版本: {e}")
+    element_sha = ""
+    if element is not None:
+        element_sha = hashlib.sha256(element.encode("utf-8")).hexdigest()
+        element_msg = f"element|{version}|{element_sha}".encode()
+        sig_data["element"] = {"data": element, "signature": base64.b64encode(sk.sign(element_msg).signature).decode()}
+    sig_data["element_sha256"] = element_sha
+
     sig_file = "threat-rules.json.sig"
     with open(sig_file, "w") as f:
-        json.dump({
-            "version": version,
-            "sha256": sha256,
-            "signature": sig_b64
-        }, f, indent=2)
+        json.dump(sig_data, f, indent=2)
 
     print(f"🔑 [CI DEBUG] 公钥: {sk.verify_key.encode().hex()}")
     print(f"✅ 已生成 {sig_file}，version={version}, sha256={sha256[:10]}...")

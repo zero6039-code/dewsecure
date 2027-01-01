@@ -2,7 +2,8 @@ import * as ed from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha512';
 import { syncRules, RANGE } from './dnrOwner.js';
 import { buildMergedRules } from './adHostRules.js';
-import { syncCosmeticRules, syncCmpAndProcedural } from './cosmeticRules.js';
+import { syncCmpAndProcedural } from './cosmeticRules.js';
+import { syncRemoteElements, REMOTE_ELEMENTS_KEY } from './remoteElements.js';
 import { 
     initThreatFilter, normalizeHost, checkThreatFilter, 
     saveFilterToDB, loadFilterFromDB, detectFormat, 
@@ -99,6 +100,24 @@ async function updateThreatFilterBinary() {
     }
 }
 
+// 元素规则有自己的签名。没有该字段 = 清空；签名不对 = 保留原有规则
+async function applyElementRules(sigData, pubKeyBytes) {
+    const part = sigData.element;
+    if (!part) return syncRemoteElements([]);
+    try {
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(part.data));
+        const hex = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const sig = Uint8Array.from(atob(part.signature), c => c.charCodeAt(0));
+        const ok = await crypto.subtle.verify({ name: 'Ed25519' },
+            await crypto.subtle.importKey('raw', pubKeyBytes, { name: 'Ed25519' }, false, ['verify']),
+            sig, new TextEncoder().encode(`element|${sigData.version}|${hex}`));
+        if (!ok) throw new Error('signature invalid');
+        await syncRemoteElements(JSON.parse(part.data));
+    } catch (e) {
+        console.warn('⚠️ [ThreatIntel] 元素规则校验失败，保留原有规则:', e.message);
+    }
+}
+
 const MAX_INTEL_RULES = (chrome.declarativeNetRequest && chrome.declarativeNetRequest.MAX_NUMBER_OF_UNSAFE_DYNAMIC_RULES) || 4900;
 
 async function applyRulesToDNR() {
@@ -145,11 +164,11 @@ export async function updateThreatIntel() {
 
 
         const { [CACHE_KEY]: localCache } = await chrome.storage.local.get(CACHE_KEY);
-        if (localCache && localCache.sigData && localCache.sigData.version) {
-            if (sigData.version <= localCache.sigData.version) return;
-        }
+        // 扩展升级后第一次同步：即使版本没变也要重读一次，否则拿不到元素规则
+        const synced = (await chrome.storage.local.get(REMOTE_ELEMENTS_KEY))[REMOTE_ELEMENTS_KEY] !== undefined;
+        if (synced && localCache?.sigData?.version && sigData.version <= localCache.sigData.version) return;
         const { [MAX_RULES_VERSION_KEY]: maxRulesVer } = await chrome.storage.local.get(MAX_RULES_VERSION_KEY);
-        if (maxRulesVer && sigData.version <= maxRulesVer) return;
+        if (maxRulesVer && (sigData.version < maxRulesVer || (synced && sigData.version === maxRulesVer))) return;
 
         const rulesRes = await fetch(`${baseUrl}/threat-rules`, { cache: 'no-store', headers });
         if (!rulesRes.ok) throw new Error(`rules HTTP ${rulesRes.status}`);
@@ -169,16 +188,16 @@ export async function updateThreatIntel() {
             throw new Error('Ed25519 signature invalid');
         }
 
+        await applyElementRules(sigData, pubKeyBytes);
         console.log('✅ [ThreatIntel] 签名校验通过，写入本地缓存...');
         // 🔒 签名只覆盖 version/sha256/validUntil；附加配置必须放在被哈希的 payload 内，.sig 里的同名字段一律忽略
         const payload = JSON.parse(new TextDecoder().decode(rulesBuffer));
         const rulesData = Array.isArray(payload) ? payload : (payload.rules || []);
         const extra = Array.isArray(payload) ? {} : payload;
-        await chrome.storage.local.set({ [CACHE_KEY]: { rulesData, sigData }, [MAX_RULES_VERSION_KEY]: sigData.version });
+        await chrome.storage.local.set({ [CACHE_KEY]: { rulesData, sigData: { ...sigData, element: undefined } }, [MAX_RULES_VERSION_KEY]: sigData.version });
         await applyRulesToDNR();
 
         if (extra.scriptlets) await syncScriptlets(extra);
-        if (extra.cosmetics)  await syncCosmeticRules(extra);
         if (extra.youtube)    await syncYoutube(extra.youtube);
         if (extra.cmp || extra.procedural) await syncCmpAndProcedural(extra);
 
