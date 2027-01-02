@@ -13,7 +13,7 @@
   "devDependencies": {
     "chokidar": "^3.6.0",
     "esbuild": "^0.24.0",
-    "javascript-obfuscator": "^5.10.0"
+    "javascript-obfuscator": "^5.12.6"
   },
   "dependencies": {
     "@adguard/dnr-converter": "^2.0.0",
@@ -21,6 +21,6 @@
     "@noble/hashes": "^1.4.0",
     "aws4fetch": "^1.0.20",
     "onnxruntime-web": "^1.31.1",
-    "tldts": "^7.4.19"
+    "tldts": "^7.6.10"
   }
 }
