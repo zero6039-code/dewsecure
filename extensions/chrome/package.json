@@ -18,7 +18,7 @@
     "jsdom": "^31.3.0"
   },
   "dependencies": {
-    "@adguard/dnr-converter": "^2.0.0",
+    "@adguard/dnr-converter": "^3.0.1",
     "@adguard/extended-css": "2.3.0",
     "@adguard/scriptlets": "3.0.2",
     "@noble/ed25519": "^2.1.0",
