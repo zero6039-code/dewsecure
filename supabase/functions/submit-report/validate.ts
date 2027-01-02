@@ -18,6 +18,7 @@ export function validateReport(body: any) {
 
   if (body.type === 'missed') {
     if (!shape.rules || !Array.isArray(shape.rules)) return { ok: false, error: 'Missing rules for missed' };
+    const kept = [];
     for (const rule of shape.rules) {
       if (!validateRule(rule)) return { ok: false, error: 'Invalid rule schema' };
       if (rule.type === 'block_domain') {
@@ -25,11 +26,13 @@ export function validateReport(body: any) {
         if (!rh) return { ok: false, error: 'Invalid rule domain' };
         rule.domain = rh;
         const rd = regDomain(rh);
-        if (rd && (NEVER_BLOCK.has(rd) || rd === regDomain(host))) {
-          return { ok: false, error: 'Blocked target domain' };
-        }
+        // 1.3.0 及更早版本把当前网站本身当作拦截目标：丢弃这条规则，上报照收
+        if (rd && rd === regDomain(host)) continue;
+        if (rd && NEVER_BLOCK.has(rd)) return { ok: false, error: 'Blocked target domain' };
       }
+      kept.push(rule);
     }
+    shape.rules = kept;
   } else if (body.type === 'false_block') {
     if (shape.rules || shape.snapshot) return { ok: false, error: 'False block should not contain rules or snapshot' };
     const symptoms = shape.symptoms;
